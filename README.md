@@ -1,36 +1,239 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MyFinance
 
-## Getting Started
+Aplicativo web de finanças pessoais para o Brasil. Registra receitas, despesas e
+transferências, organiza lançamentos por categoria e conta, e mostra um resumo do
+mês atual com gráfico de despesas por categoria.
 
-First, run the development server:
+> **Escopo atual — MVP:** autenticação por e-mail/senha, CRUD de contas,
+> categorias e lançamentos, filtros e dashboard do mês. Importação de extratos,
+> classificação automática, notas fiscais, assinatura e compartilhamento estão
+> fora desta fase.
+
+## Stack
+
+- Next.js 16 (App Router, TypeScript strict) + React 19
+- Supabase (PostgreSQL, Auth e Row Level Security)
+- Tailwind CSS 4 + shadcn/ui (Base UI)
+- Recharts
+- Zod
+- date-fns e `Intl` (pt-BR)
+- Vitest
+- ESLint + Prettier
+
+## Requisitos
+
+- Node.js 22+ (recomendado o LTS atual)
+- Conta no Supabase (ou Docker para rodar o Supabase local)
+- Supabase CLI (instalado como dependência de desenvolvimento)
+
+## Configuração
+
+### 1. Dependências
+
+```bash
+npm install
+```
+
+### 2. Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e preencha:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=SUA_CHAVE_ANON_OU_PUBLISHABLE
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+`NEXT_PUBLIC_SITE_URL` é opcional em desenvolvimento; se vazio, o app usa o host
+da requisição no link de confirmação de e-mail. Use somente a chave **anon /
+publishable**. A **service role key** nunca é usada neste projeto e não deve ser
+colocada em variáveis `NEXT_PUBLIC_*`.
+
+Arquivos `.env*.local` são ignorados pelo Git. O `.env.example` contém apenas os
+nomes das variáveis.
+
+### 3. Banco de dados
+
+As migrations ficam em `supabase/migrations/` e são versionadas pelo Supabase CLI.
+
+**Projeto remoto:**
+
+```bash
+npx supabase login
+npx supabase link --project-ref SEU_PROJECT_REF
+npx supabase db push
+```
+
+**Supabase local (requer Docker):**
+
+```bash
+npx supabase start
+npx supabase db reset
+```
+
+O `supabase start` imprime a URL local e a anon key; use esses valores no
+`.env.local`. A configuração do CLI está em `supabase/config.jsonc`.
+
+### 4. Auth no painel do Supabase
+
+Em **Authentication → Providers**, mantenha o provedor **Email** habilitado.
+Em **Authentication → URL Configuration**:
+
+- **Site URL:** `http://localhost:3000`
+- **Redirect URLs:** `http://localhost:3000/auth/callback` (e a URL de produção)
+
+Se a confirmação de e-mail estiver habilitada (padrão), o usuário recebe um link
+que passa por `/auth/callback` e cria a sessão. Para testar sem e-mail, é possível
+desabilitar a confirmação no painel — nesse caso o cadastro já entra no dashboard.
+
+### 5. Rodar
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra `http://localhost:3000`. O primeiro cadastro ganha automaticamente as
+categorias padrão (via trigger no banco).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script                 | O que faz                    |
+| ---------------------- | ---------------------------- |
+| `npm run dev`          | Servidor de desenvolvimento  |
+| `npm run build`        | Build de produção            |
+| `npm run start`        | Servidor de produção         |
+| `npm run lint`         | ESLint                       |
+| `npm run typecheck`    | TypeScript sem emitir        |
+| `npm run test`         | Vitest (execução única)      |
+| `npm run test:watch`   | Vitest em modo watch         |
+| `npm run format`       | Prettier com escrita         |
+| `npm run format:check` | Prettier somente verificação |
 
-## Learn More
+## Estrutura
 
-To learn more about Next.js, take a look at the following resources:
+```text
+.
+├── BACKLOG.md                  # Kanban do MVP, critérios e decisões
+├── README.md
+├── components.json             # Configuração do shadcn/ui
+├── supabase/
+│   ├── config.jsonc            # Configuração do Supabase CLI
+│   └── migrations/
+│       └── *_initial_schema.sql
+└── src/
+    ├── proxy.ts                # Renovação de sessão (Next 16 substitui middleware)
+    ├── app/
+    │   ├── (auth)/             # Área pública: login e cadastro
+    │   │   ├── actions.ts      # Server Actions de auth
+    │   │   ├── layout.tsx
+    │   │   ├── login/
+    │   │   └── register/
+    │   ├── (app)/              # Área privada
+    │   │   ├── layout.tsx      # Exige sessão, shell e logout
+    │   │   ├── dashboard/
+    │   │   ├── accounts/
+    │   │   ├── categories/
+    │   │   └── transactions/
+    │   ├── auth/callback/      # Troca código de confirmação por sessão
+    │   ├── layout.tsx
+    │   └── page.tsx
+    ├── components/
+    │   ├── ui/                 # Componentes shadcn/ui
+    │   ├── app-nav.tsx
+    │   ├── expense-chart.tsx   # Recharts (Client Component)
+    │   └── ...
+    └── lib/
+        ├── domain/             # Regras puras + testes (sem React/Supabase)
+        │   ├── money.ts
+        │   ├── dates.ts
+        │   ├── balances.ts
+        │   ├── summaries.ts
+        │   ├── transaction-rules.ts
+        │   └── *.test.ts
+        ├── repositories/       # Acesso ao banco (server-only)
+        ├── validation/         # Schemas Zod de entrada
+        ├── supabase/           # Clientes, tipos do banco e sessão
+        ├── auth.ts             # getCurrentUser / requireUser
+        ├── action-state.ts     # Estado padrão de Server Actions
+        └── utils.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Camadas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **`lib/domain`**: funções puras e testáveis. Não importam React nem Supabase.
+  Concentram conversão de dinheiro, datas, saldo, agregações e regras de
+  transferência.
+- **`lib/repositories`**: única camada que fala com o Supabase. Todas as funções
+  recebem `userId` e reforçam o filtro, além do RLS.
+- **`lib/validation`**: schemas Zod usados nas Server Actions (e nos formulários,
+  pela importação dos mesmos tipos).
+- **`app/.../actions.ts`**: Server Actions validam entrada, revalidam a sessão,
+  chamam repositórios e tratam erros de banco.
+- **Páginas**: Server Components por padrão. Client Components apenas para
+  formulários, navegação ativa e gráfico.
 
-## Deploy on Vercel
+## Modelo de dados
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Valores monetários são **inteiros em centavos** (`bigint`), nunca `float`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Tabela         | Campos principais                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `accounts`     | `user_id`, `name`, `type`, `initial_balance_cents`                                                                     |
+| `categories`   | `user_id`, `name`, `type` (`income`/`expense`), `color`, `is_default`                                                  |
+| `transactions` | `user_id`, `account_id`, `transfer_account_id`, `category_id`, `type`, `amount_cents`, `description`, `date`, `source` |
+
+Regras relevantes:
+
+- Receita/despesa exige categoria compatível com o tipo e não tem conta de
+  destino.
+- Transferência é **uma linha** com `account_id` (origem) e
+  `transfer_account_id` (destino), sem categoria e com contas diferentes.
+- Transferências não entram em receitas, despesas nem no gráfico.
+- Saldo da conta é calculado: saldo inicial + receitas − despesas + transferências
+  recebidas − transferências enviadas.
+- Excluir conta ou categoria com lançamentos é bloqueado por FK (`restrict`).
+- O campo `source` (`manual`/`import`) prepara a importação futura sem
+  implementá-la.
+
+Categorias padrão criadas no primeiro acesso: Salário, Freelance, Investimentos,
+Outras receitas, Alimentação, Moradia, Transporte, Saúde, Educação, Lazer,
+Compras, Contas e serviços e Outras despesas.
+
+## Segurança
+
+- RLS habilitado em `accounts`, `categories` e `transactions`.
+- Políticas de `select`, `insert`, `update` e `delete` restringem a
+  `auth.uid() = user_id`.
+- FKs compostas `(id, user_id)` impedem vincular lançamento a conta/categoria de
+  outro usuário, mesmo em caso de erro na aplicação.
+- O layout privado e cada Server Action revalidam a sessão no servidor; o proxy
+  faz apenas verificação otimista.
+- Somente a chave anon/publishable é exposta ao navegador.
+- `.env*.local` está no `.gitignore`; não há segredo versionado.
+
+## Testes e qualidade
+
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+Os testes cobrem conversão de moeda, datas, saldo com transferências, agregações
+do dashboard e regras de transferência. A lista de lançamentos mostra os 200 mais
+recentes; saldos e dashboard paginam todas as linhas do período em blocos de
+1.000.
+
+## Preparado para a próxima fase
+
+- `transactions.source` já distingue importação de lançamento manual.
+- Regras de domínio puras facilitam adicionar classificadores automáticos.
+- Repositórios isolam o acesso ao banco para novas fontes de dados.
+- Sem UI ou jobs de importação/OFX/CSV/PDF nesta fase.
+
+## Decisões
+
+As decisões de produto e modelagem estão registradas em [`BACKLOG.md`](./BACKLOG.md),
+incluindo categorias padrão por trigger, cartão como conta simples, saldo
+calculado com saldo inicial e transferência em linha única.

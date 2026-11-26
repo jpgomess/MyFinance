@@ -1,0 +1,196 @@
+# Backlog — MyFinance MVP
+
+Kanban simples. Cada item deve ser implementado, testado e commitado antes de passar ao próximo.
+
+Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
+
+## Decisões tomadas
+
+| Data       | Decisão                                                                     | Motivo                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-11-26 | Categorias padrão criadas por trigger no banco ao inserir em `auth.users`   | Garante que todo usuário nasce com o mesmo conjunto, mesmo se o cadastro ocorrer fora do app.                                        |
+| 2026-11-26 | Cartão de crédito é uma conta simples (`credit_card`)                       | Compra vira despesa na data da compra; pagamento da fatura é transferência e não entra nos totais. Fatura fica para uma fase futura. |
+| 2026-11-26 | Saldo da conta é calculado, com saldo inicial opcional em centavos          | Evita divergência; `accounts.initial_balance_cents` é a única fonte persistida.                                                      |
+| 2026-11-26 | Transferência é uma única linha em `transactions` com `transfer_account_id` | Mantém o histórico simples e permite excluir receita/despesa dos totais de forma inequívoca.                                         |
+| 2026-11-26 | Exclusão de conta/categoria com lançamentos é bloqueada (FK `restrict`)     | Evita perda silenciosa de histórico financeiro.                                                                                      |
+| 2026-11-26 | Categorias têm tipo (`income`/`expense`); transferências não têm categoria  | Impede categoria de despesa em receita e mantém agregações corretas.                                                                 |
+| 2026-11-26 | Next.js 16 com `cacheComponents` desativado nesta fase                      | O app é 100% autenticado/dinâmico; evita complexidade de Suspense em todas as leituras de sessão. Reavaliar depois.                  |
+| 2026-11-26 | Renovação de sessão em `src/proxy.ts`                                       | Next.js 16 renomeou Middleware para Proxy; mantém o padrão oficial do Supabase SSR.                                                  |
+| 2026-11-26 | Saldo inicial pode ser negativo                                             | Cobre cartão de crédito e cheque especial sem tratar como caso especial.                                                             |
+| 2026-11-26 | Datas de "hoje" e do mês atual usam o fuso `America/Sao_Paulo`              | Evita que o dashboard vire o mês algumas horas antes/depois no servidor UTC.                                                         |
+| 2026-11-26 | Lista mostra os 200 lançamentos mais recentes; cálculos paginam tudo        | Mantém a tela rápida sem truncar saldos e totais do dashboard (páginas de 1.000 via PostgREST).                                      |
+| 2026-11-26 | Tipo da categoria protegido por trigger quando há lançamentos               | Garante a regra também fora da aplicação e preserva a consistência das agregações.                                                   |
+| 2026-11-26 | shadcn/ui no estilo `base-nova`, baseado em Base UI                         | Estilo padrão atual do gerador; componentes em `src/components/ui`.                                                                  |
+| 2026-11-26 | Redefinição de senha fora do MVP                                            | O escopo pede cadastro, login e logout; pode entrar em um próximo ciclo.                                                             |
+
+## Status da sessão (2026-11-26)
+
+Itens do MVP implementados no código, com testes de domínio, lint, typecheck e build
+verdes. A validação contra um projeto Supabase real ainda depende de credenciais:
+
+- [ ] Aplicar as migrations em um projeto Supabase limpo (`npx supabase db push`).
+- [ ] Testar RLS com dois usuários distintos no painel/Studio.
+- [ ] Executar o fluxo completo de cadastro → confirmação de e-mail → login → logout.
+- [ ] Confirmar as URLs de redirect em Authentication → URL Configuration.
+
+## Fundação
+
+### F1. Scaffold e ferramentas
+
+- [x] Projeto Next.js (App Router, `src/`, TypeScript strict) criado.
+- [x] Tailwind CSS e shadcn/ui configurados.
+- [x] ESLint + Prettier configurados e scripts `lint`, `format`, `format:check`.
+- [x] Vitest configurado com script `test` e `test:watch`.
+- [x] `.gitignore` ignora `.env*.local` e artefatos de build.
+- **Aceite:** `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build` executam sem erros (build com variáveis de ambiente de exemplo).
+
+### F2. Estrutura, documentação e ambiente
+
+- [x] Grupos de rota `(auth)` e `(app)` definidos.
+- [x] Pastas `domain`, `repositories`, `validation`, `supabase` documentadas.
+- [x] `README.md` com estrutura, setup, variáveis e comandos.
+- [x] `.env.example` com nomes das variáveis, sem valores.
+- **Aceite:** uma pessoa consegue configurar o projeto seguindo apenas o README.
+
+### F3. Supabase CLI, schema e RLS
+
+- [x] Supabase CLI configurado (`supabase/config.toml`).
+- [x] Migration inicial versionada com `accounts`, `categories`, `transactions`.
+- [x] Valores monetários como `bigint` em centavos; nenhum `float` para dinheiro.
+- [x] `user_id` em todas as tabelas, FKs compostas garantindo dono de conta/categoria.
+- [x] `created_at`/`updated_at` + trigger de `updated_at`.
+- [x] Índices em `user_id` e `date`.
+- [x] RLS habilitado com políticas de select/insert/update/delete por `auth.uid()`.
+- [x] Trigger de categorias padrão no cadastro de usuário.
+- [x] Tipos TypeScript do banco escritos à mão (equivalente a `supabase gen types`) em `src/lib/supabase/database.types.ts`.
+- **Aceite:** migrations aplicam em projeto Supabase limpo e RLS impede leitura/escrita de dados de outro usuário.
+
+### F4. Clientes Supabase e sessão
+
+- [x] Cliente browser (anon key) e cliente server (cookies).
+- [x] Renovação de sessão em `src/proxy.ts` (Next 16 substitui middleware).
+- [x] Rotas públicas e privadas separadas; `/auth/callback` troca código por sessão.
+- **Aceite:** sessão persiste entre requisições; logout limpa cookies; rota privada sem sessão redireciona para `/login`.
+
+## Autenticação
+
+### A1. Cadastro
+
+- [x] Formulário `/register` com e-mail, senha e confirmação.
+- [x] Validação Zod no cliente (feedback) e na Server Action.
+- [x] Mensagem de erro amigável em pt-BR; sucesso com confirmação de e-mail orienta login.
+- **Aceite:** cadastro válido cria usuário e categorias padrão; senhas divergentes/curtas e e-mail inválido são rejeitados.
+
+### A2. Login e logout
+
+- [x] Formulário `/login` com e-mail e senha + erros amigáveis.
+- [x] Logout por Server Action no cabeçalho do app.
+- **Aceite:** credenciais válidas entram no dashboard; inválidas exibem erro; logout retorna ao login.
+
+### A3. Proteção de rotas
+
+- [x] Layout privado verifica usuário no servidor e redireciona para `/login`.
+- [x] Proxy faz verificação otimista sem ser a única barreira.
+- **Aceite:** acesso direto a `/dashboard` sem sessão redireciona; Server Actions revalidam a sessão.
+
+## Domínio e dados
+
+### D1. Dinheiro e datas
+
+- [x] Utilitários puros para converter entrada BRL em centavos e formatar centavos em BRL (`Intl`, pt-BR).
+- [x] Utilitários puros de data (ISO ↔ pt-BR, intervalo do mês) com date-fns.
+- [x] Testes cobrindo formatos `1.234,56`, `1234,56`, `0,01`, inválidos e valores negativos.
+- **Aceite:** nenhuma conversão usa float para armazenar; testes passam.
+
+### D2. Regras de transferência e saldo
+
+- [x] Função pura de saldo por conta (saldo inicial + receitas − despesas ± transferências).
+- [x] Regra: transferência exige contas distintas, não tem categoria e não conta como receita/despesa.
+- [x] Testes com receita, despesa, transferência de entrada/saída e conta sem lançamentos.
+- **Aceite:** transferências não alteram totais de receita/despesa e movimentam as duas contas corretamente.
+
+### D3. Agregações do dashboard
+
+- [x] Função pura de resumo do período (receitas, despesas, saldo, despesas por categoria).
+- [x] Testes com períodos vazios, transferências e múltiplas categorias.
+- **Aceite:** totais batem com os lançamentos e transferências são ignoradas.
+
+### D4. Schemas e repositórios
+
+- [x] Schemas Zod para conta, categoria, lançamento e filtros.
+- [x] Repositórios server-only para as três entidades, sempre filtrados por `user_id`.
+- **Aceite:** nenhum componente acessa o Supabase diretamente; entradas inválidas falham com mensagens claras.
+
+## Contas
+
+### C1. Listagem de contas
+
+- [x] Lista com nome, tipo, saldo inicial e saldo calculado.
+- [x] Estado vazio orienta criar a primeira conta.
+- **Aceite:** saldo exibido respeita lançamentos e transferências; usuário só vê suas contas.
+
+### C2. Criar/editar conta
+
+- [x] Formulário de criação e edição com nome, tipo e saldo inicial.
+- [x] Validação Zod em ambos os lados; mensagens em pt-BR.
+- **Aceite:** cria e edita; valores inválidos não persistem; saldo inicial em centavos.
+
+### C3. Excluir conta
+
+- [x] Exclusão permitida apenas sem lançamentos; erro explicativo caso contrário.
+- **Aceite:** conta vazia é removida; conta com histórico permanece.
+
+## Categorias
+
+### C4. Listagem e criação
+
+- [x] Categorias agrupadas por tipo, com cor.
+- [x] Formulário de criação com nome, tipo e cor.
+- **Aceite:** categorias padrão aparecem no primeiro acesso; não permite nome duplicado do mesmo tipo.
+
+### C5. Edição e exclusão
+
+- [x] Edição de nome/cor; tipo imutável se houver lançamentos.
+- [x] Exclusão bloqueada quando houver lançamentos.
+- **Aceite:** alterações refletem na lista e nos lançamentos; exclusão insegura é bloqueada.
+
+## Lançamentos
+
+### T1. Cadastro de lançamento
+
+- [x] Formulário com data, valor, descrição, tipo, conta, categoria e (se transferência) conta de destino.
+- [x] Regras de transferência aplicadas na UI e no servidor.
+- **Aceite:** receita/despesa aceitam categoria compatível; transferência exige destino diferente e ignora categoria.
+
+### T2. Lista e filtros
+
+- [x] Lista com data, descrição, tipo, conta, categoria e valor.
+- [x] Filtros por período, conta e categoria via query string.
+- [x] Paginação simples ou limite documentado.
+- **Aceite:** filtros combinam corretamente; transferências aparecem com sinal neutro.
+
+### T3. Edição e exclusão
+
+- [x] Edição de todos os campos com validação.
+- [x] Exclusão com confirmação e retorno à lista.
+- **Aceite:** edição/exclusão afetam saldos e dashboard; dados de outro usuário são inacessíveis.
+
+## Dashboard
+
+### H1. Resumo do mês atual
+
+- [x] Cards de receitas, despesas e saldo do mês.
+- [x] Gráfico de despesas por categoria (Recharts), com estado vazio.
+- [x] Dados calculados por funções puras testadas.
+- **Aceite:** valores do mês atual conferem; transferências não entram; gráfico lista categorias com despesa.
+
+## Qualidade e entrega
+
+### Q1. Fechamento
+
+- [x] `README.md` final com estrutura e decisões.
+- [x] `BACKLOG.md` atualizado.
+- [x] `npm run lint`, `typecheck`, `test`, `build` verdes.
+- [x] Commits Conventional Commits por item.
+- [x] Estrutura preparada para importação/classificação (campo `source`, pasta de domínio extensível) sem implementá-las.
+- **Aceite:** pipeline local verde e repositório limpo.
