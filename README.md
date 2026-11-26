@@ -20,6 +20,11 @@ mês atual com gráfico de despesas por categoria.
 - Vitest
 - ESLint + Prettier
 
+Dependências auxiliares: as exigidas pelo shadcn/ui (Base UI, `cn`,
+`class-variance-authority`, `lucide-react`, `tw-animate-css`), `server-only`
+(guarda para impedir importação de módulos de servidor no cliente) e ferramentas
+de desenvolvimento (Prettier, Vitest e CLI do Supabase).
+
 ## Requisitos
 
 - Node.js 22+ (recomendado o LTS atual)
