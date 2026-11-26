@@ -1,0 +1,334 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+
+import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { requireUser } from "@/lib/auth";
+import { formatDateBR } from "@/lib/domain/dates";
+import { formatCentsBRL } from "@/lib/domain/money";
+import type { TransactionType } from "@/lib/domain/types";
+import { listAccounts } from "@/lib/repositories/accounts";
+import { listCategories } from "@/lib/repositories/categories";
+import { listTransactions } from "@/lib/repositories/transactions";
+import {
+  firstQueryParam,
+  transactionFilterSchema,
+} from "@/lib/validation/filters";
+import { TRANSACTION_TYPE_LABELS } from "@/lib/validation/transaction";
+
+import { deleteTransactionAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Lançamentos",
+};
+
+const TYPE_STYLES: Record<TransactionType, string> = {
+  income:
+    "border-emerald-600/30 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+  expense:
+    "border-red-600/30 bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200",
+  transfer: "border-border bg-muted text-muted-foreground",
+};
+
+const selectClassName =
+  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
+
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser();
+  const params = await searchParams;
+  const rawFilters = {
+    from: firstQueryParam(params.from),
+    to: firstQueryParam(params.to),
+    accountId: firstQueryParam(params.accountId),
+    categoryId: firstQueryParam(params.categoryId),
+  };
+  const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
+  const filters = parsedFilters.success ? parsedFilters.data : {};
+  const errorMessage = params.error
+    ? firstQueryParam(params.error)
+    : !parsedFilters.success
+      ? "Filtros inválidos. Ajuste as datas ou os identificadores."
+      : undefined;
+
+  const [accounts, categories, transactions] = await Promise.all([
+    listAccounts(user.id),
+    listCategories(user.id),
+    listTransactions(user.id, filters),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Lançamentos"
+        description="Receitas, despesas e transferências, com filtros por período, conta e categoria."
+        action={
+          <Button render={<Link href="/transactions/new" />}>
+            <Plus />
+            Novo lançamento
+          </Button>
+        }
+      />
+
+      {errorMessage ? (
+        <p
+          className="bg-destructive/10 text-destructive rounded-lg px-4 py-3 text-sm"
+          role="alert"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Filtros</CardTitle>
+          <CardDescription>
+            Combine período, conta e categoria para encontrar um lançamento.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            method="get"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            <div className="space-y-1">
+              <label htmlFor="from" className="text-sm font-medium">
+                De
+              </label>
+              <input
+                id="from"
+                name="from"
+                type="date"
+                defaultValue={rawFilters.from ?? ""}
+                className={selectClassName}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="to" className="text-sm font-medium">
+                Até
+              </label>
+              <input
+                id="to"
+                name="to"
+                type="date"
+                defaultValue={rawFilters.to ?? ""}
+                className={selectClassName}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="accountId" className="text-sm font-medium">
+                Conta
+              </label>
+              <select
+                id="accountId"
+                name="accountId"
+                defaultValue={rawFilters.accountId ?? ""}
+                className={selectClassName}
+              >
+                <option value="">Todas</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="categoryId" className="text-sm font-medium">
+                Categoria
+              </label>
+              <select
+                id="categoryId"
+                name="categoryId"
+                defaultValue={rawFilters.categoryId ?? ""}
+                className={selectClassName}
+              >
+                <option value="">Todas</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-end gap-2">
+              <Button type="submit" className="flex-1">
+                Filtrar
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                render={<Link href="/transactions" />}
+              >
+                Limpar
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {transactions.length === 0 ? (
+        <EmptyState
+          title="Nenhum lançamento encontrado"
+          description={
+            Object.values(rawFilters).some(Boolean)
+              ? "Nenhum lançamento corresponde aos filtros. Ajuste o período ou limpe os filtros."
+              : "Registre sua primeira receita ou despesa para começar."
+          }
+          action={
+            <Button render={<Link href="/transactions/new" />}>
+              <Plus />
+              Novo lançamento
+            </Button>
+          }
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Resultados</CardTitle>
+            <CardDescription>
+              {transactions.length} lançamento
+              {transactions.length === 1 ? "" : "s"} · até 200 mais recentes
+              {transactions.length === 200
+                ? " — refine o período para ver os demais"
+                : ""}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead>Descrição</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Conta</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="w-24" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.map((transaction) => {
+                  const amount = formatCentsBRL(transaction.amountCents);
+                  const signedAmount =
+                    transaction.type === "income"
+                      ? `+ ${amount}`
+                      : transaction.type === "expense"
+                        ? `- ${amount}`
+                        : `↔ ${amount}`;
+
+                  return (
+                    <TableRow key={transaction.id}>
+                      <TableCell className="whitespace-nowrap tabular-nums">
+                        {formatDateBR(transaction.date)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-medium">
+                            {transaction.description}
+                          </span>
+                          {transaction.source === "import" ? (
+                            <span className="text-muted-foreground text-xs">
+                              Importado
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={TYPE_STYLES[transaction.type]}
+                        >
+                          {TRANSACTION_TYPE_LABELS[transaction.type]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {transaction.type === "transfer" &&
+                        transaction.transferAccount
+                          ? `${transaction.account.name} → ${transaction.transferAccount.name}`
+                          : transaction.account.name}
+                      </TableCell>
+                      <TableCell>
+                        {transaction.category ? (
+                          <span className="flex items-center gap-2 whitespace-nowrap">
+                            <span
+                              className="size-2.5 rounded-full"
+                              style={{
+                                backgroundColor: transaction.category.color,
+                              }}
+                            />
+                            {transaction.category.name}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell
+                        className={`text-right font-medium whitespace-nowrap tabular-nums ${
+                          transaction.type === "income"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : transaction.type === "expense"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                        }`}
+                      >
+                        {signedAmount}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            render={
+                              <Link
+                                href={`/transactions/${transaction.id}/edit`}
+                              />
+                            }
+                          >
+                            Editar
+                          </Button>
+                          <ConfirmDeleteForm
+                            action={deleteTransactionAction}
+                            id={transaction.id}
+                            label={`Excluir ${transaction.description}`}
+                            confirmation={`Excluir o lançamento "${transaction.description}"?`}
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

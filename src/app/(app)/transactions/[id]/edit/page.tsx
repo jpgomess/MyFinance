@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { PageHeader } from "@/components/page-header";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { requireUser } from "@/lib/auth";
+import { centsToInputValue } from "@/lib/domain/money";
+import { listAccounts } from "@/lib/repositories/accounts";
+import { listCategories } from "@/lib/repositories/categories";
+import { getTransaction } from "@/lib/repositories/transactions";
+import { transactionIdSchema } from "@/lib/validation/transaction";
+
+import { updateTransactionAction } from "../../actions";
+import { TransactionForm } from "../../transaction-form";
+
+export const metadata: Metadata = {
+  title: "Editar lançamento",
+};
+
+export default async function EditTransactionPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const parsedId = transactionIdSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    notFound();
+  }
+
+  const user = await requireUser();
+  const [transaction, accounts, categories] = await Promise.all([
+    getTransaction(user.id, id),
+    listAccounts(user.id),
+    listCategories(user.id),
+  ]);
+
+  if (!transaction) {
+    notFound();
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader
+        title="Editar lançamento"
+        description="Alterações afetam o saldo das contas e o dashboard."
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{transaction.description}</CardTitle>
+          <CardDescription>Atualize os dados do lançamento.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TransactionForm
+            action={updateTransactionAction}
+            accounts={accounts.map(({ id: accountId, name }) => ({
+              id: accountId,
+              name,
+            }))}
+            categories={categories.map(
+              ({ id: categoryId, name, type, color }) => ({
+                id: categoryId,
+                name,
+                type,
+                color,
+              }),
+            )}
+            defaultValues={{
+              id: transaction.id,
+              description: transaction.description,
+              amount: centsToInputValue(transaction.amountCents),
+              date: transaction.date,
+              type: transaction.type,
+              accountId: transaction.accountId,
+              categoryId: transaction.categoryId,
+              transferAccountId: transaction.transferAccountId,
+            }}
+            submitLabel="Salvar alterações"
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
