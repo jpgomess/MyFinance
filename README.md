@@ -79,6 +79,13 @@ npx supabase db reset
 O `supabase start` imprime a URL local e a anon key; use esses valores no
 `.env.local`. A configuração do CLI está em `supabase/config.jsonc`.
 
+Os tipos em `src/lib/supabase/database.types.ts` foram escritos à mão porque esta
+sessão não tinha um projeto vinculado. Depois de linkar, você pode regenerá-los:
+
+```bash
+npx supabase gen types typescript --linked > src/lib/supabase/database.types.ts
+```
+
 ### 4. Auth no painel do Supabase
 
 Em **Authentication → Providers**, mantenha o provedor **Email** habilitado.

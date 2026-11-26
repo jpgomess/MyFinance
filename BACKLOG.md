@@ -22,6 +22,7 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-11-26 | Tipo da categoria protegido por trigger quando há lançamentos               | Garante a regra também fora da aplicação e preserva a consistência das agregações.                                                   |
 | 2026-11-26 | shadcn/ui no estilo `base-nova`, baseado em Base UI                         | Estilo padrão atual do gerador; componentes em `src/components/ui`.                                                                  |
 | 2026-11-26 | Redefinição de senha fora do MVP                                            | O escopo pede cadastro, login e logout; pode entrar em um próximo ciclo.                                                             |
+| 2026-11-26 | "Saldo" do dashboard é o resultado do mês (receitas − despesas)             | Segue o escopo do resumo mensal; o saldo acumulado por conta fica na tela de Contas.                                                 |
 
 ## Status da sessão (2026-11-26)
 
