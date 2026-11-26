@@ -1,0 +1,284 @@
+import "server-only";
+
+import type {
+  Account,
+  Category,
+  Transaction,
+  TransactionSource,
+  TransactionType,
+  TransactionWithRelations,
+} from "@/lib/domain/types";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Tables } from "@/lib/supabase/database.types";
+
+import { listAccounts } from "./accounts";
+import { listCategories } from "./categories";
+
+type TransactionRow = Tables<"transactions">;
+
+export type TransactionFilters = {
+  from?: string;
+  to?: string;
+  accountId?: string;
+  categoryId?: string;
+  limit?: number;
+};
+
+const DEFAULT_LIMIT = 200;
+
+function mapTransaction(row: TransactionRow): Transaction {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    accountId: row.account_id,
+    transferAccountId: row.transfer_account_id,
+    categoryId: row.category_id,
+    type: row.type as TransactionType,
+    amountCents: row.amount_cents,
+    description: row.description,
+    date: row.date,
+    source: row.source as TransactionSource,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function enrichTransaction(
+  transaction: Transaction,
+  accounts: Map<string, Account>,
+  categories: Map<string, Category>,
+): TransactionWithRelations {
+  const account = accounts.get(transaction.accountId);
+  const transferAccount = transaction.transferAccountId
+    ? accounts.get(transaction.transferAccountId)
+    : null;
+  const category = transaction.categoryId
+    ? categories.get(transaction.categoryId)
+    : null;
+
+  return {
+    ...transaction,
+    account: {
+      id: transaction.accountId,
+      name: account?.name ?? "Conta",
+    },
+    transferAccount: transferAccount
+      ? { id: transferAccount.id, name: transferAccount.name }
+      : null,
+    category: category
+      ? {
+          id: category.id,
+          name: category.name,
+          color: category.color,
+          type: category.type,
+        }
+      : null,
+  };
+}
+
+/**
+ * Busca todos os lançamentos do período em páginas de 1.000 (limite do
+ * PostgREST) para cálculos de saldo e dashboard sem truncar dados.
+ */
+export async function listAllTransactions(
+  userId: string,
+  filters: Pick<TransactionFilters, "from" | "to"> = {},
+): Promise<Transaction[]> {
+  const supabase = await createSupabaseServerClient();
+  const pageSize = 1000;
+  const rows: TransactionRow[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    let pageQuery = supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (filters.from) {
+      pageQuery = pageQuery.gte("date", filters.from);
+    }
+
+    if (filters.to) {
+      pageQuery = pageQuery.lte("date", filters.to);
+    }
+
+    const { data, error } = await pageQuery;
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data || data.length === 0) {
+      break;
+    }
+
+    rows.push(...data);
+
+    if (data.length < pageSize) {
+      break;
+    }
+  }
+
+  return rows.map(mapTransaction);
+}
+
+export async function listTransactions(
+  userId: string,
+  filters: TransactionFilters = {},
+): Promise<TransactionWithRelations[]> {
+  const supabase = await createSupabaseServerClient();
+  let query = supabase.from("transactions").select("*").eq("user_id", userId);
+
+  if (filters.from) {
+    query = query.gte("date", filters.from);
+  }
+
+  if (filters.to) {
+    query = query.lte("date", filters.to);
+  }
+
+  if (filters.accountId) {
+    query = query.or(
+      `account_id.eq.${filters.accountId},transfer_account_id.eq.${filters.accountId}`,
+    );
+  }
+
+  if (filters.categoryId) {
+    query = query.eq("category_id", filters.categoryId);
+  }
+
+  const { data, error } = await query
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(filters.limit ?? DEFAULT_LIMIT);
+
+  if (error) {
+    throw error;
+  }
+
+  const [accounts, categories] = await Promise.all([
+    listAccounts(userId),
+    listCategories(userId),
+  ]);
+  const accountMap = new Map(accounts.map((account) => [account.id, account]));
+  const categoryMap = new Map(
+    categories.map((category) => [category.id, category]),
+  );
+
+  return (data ?? []).map((row) =>
+    enrichTransaction(mapTransaction(row), accountMap, categoryMap),
+  );
+}
+
+export async function getTransaction(
+  userId: string,
+  transactionId: string,
+): Promise<Transaction | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", transactionId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ? mapTransaction(data) : null;
+}
+
+export async function createTransaction(
+  userId: string,
+  input: {
+    description: string;
+    amountCents: number;
+    date: string;
+    type: TransactionType;
+    accountId: string;
+    categoryId: string | null;
+    transferAccountId: string | null;
+  },
+): Promise<Transaction> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: userId,
+      description: input.description,
+      amount_cents: input.amountCents,
+      date: input.date,
+      type: input.type,
+      account_id: input.accountId,
+      category_id: input.categoryId,
+      transfer_account_id: input.transferAccountId,
+      source: "manual",
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapTransaction(data);
+}
+
+export async function updateTransaction(
+  userId: string,
+  transactionId: string,
+  input: {
+    description: string;
+    amountCents: number;
+    date: string;
+    type: TransactionType;
+    accountId: string;
+    categoryId: string | null;
+    transferAccountId: string | null;
+  },
+): Promise<Transaction> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({
+      description: input.description,
+      amount_cents: input.amountCents,
+      date: input.date,
+      type: input.type,
+      account_id: input.accountId,
+      category_id: input.categoryId,
+      transfer_account_id: input.transferAccountId,
+    })
+    .eq("user_id", userId)
+    .eq("id", transactionId)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapTransaction(data);
+}
+
+export async function deleteTransaction(
+  userId: string,
+  transactionId: string,
+): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("transactions")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", transactionId);
+
+  if (error) {
+    throw error;
+  }
+}
