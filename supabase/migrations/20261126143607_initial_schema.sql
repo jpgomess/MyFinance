@@ -288,6 +288,20 @@ to authenticated
 using ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------
+-- Permissões
+-- ---------------------------------------------------------------------------
+
+-- O acesso é concedido apenas ao papel authenticated. O anon não precisa e não
+-- deve alcançar estas tabelas; o RLS continua sendo a barreira final.
+revoke all on table public.accounts from anon;
+revoke all on table public.categories from anon;
+revoke all on table public.transactions from anon;
+
+grant select, insert, update, delete on table public.accounts to authenticated;
+grant select, insert, update, delete on table public.categories to authenticated;
+grant select, insert, update, delete on table public.transactions to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Categorias padrão no primeiro acesso
 -- ---------------------------------------------------------------------------
 
