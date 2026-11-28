@@ -362,15 +362,6 @@ function ReviewStep({
             </p>
           ) : null}
 
-          {includedRows.length === 0 ? (
-            <p
-              className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-sm"
-              role="status"
-            >
-              Nenhuma linha selecionada. Marque as linhas que deseja importar.
-            </p>
-          ) : null}
-
           <div
             className={
               isDragging ? "overflow-x-auto select-none" : "overflow-x-auto"
@@ -380,7 +371,7 @@ function ReviewStep({
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
                         onClick={toggleAll}
