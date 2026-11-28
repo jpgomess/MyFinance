@@ -66,8 +66,12 @@ As migrations ficam em `supabase/migrations/` e são versionadas pelo Supabase C
 ```bash
 npx supabase login
 npx supabase link --project-ref SEU_PROJECT_REF
-npx supabase db push
+npx supabase db push --remote
 ```
+
+No CLI v3, `db push` sem `--remote` aponta para a stack local (`127.0.0.1:54322`).
+Em execução não interativa (CI/agente), acrescente `--yes` para confirmar a
+aplicação no projeto remoto.
 
 **Supabase local (requer Docker):**
 
@@ -79,11 +83,11 @@ npx supabase db reset
 O `supabase start` imprime a URL local e a anon key; use esses valores no
 `.env.local`. A configuração do CLI está em `supabase/config.jsonc`.
 
-Os tipos em `src/lib/supabase/database.types.ts` foram escritos à mão porque esta
-sessão não tinha um projeto vinculado. Depois de linkar, você pode regenerá-los:
+Os tipos em `src/lib/supabase/database.types.ts` são gerados a partir do projeto
+vinculado. Depois de aplicar uma migration, regenere-os:
 
 ```bash
-npx supabase gen types typescript --linked > src/lib/supabase/database.types.ts
+npx supabase gen types typescript --remote > src/lib/supabase/database.types.ts
 ```
 
 ### 4. Auth no painel do Supabase
@@ -97,6 +101,8 @@ Em **Authentication → URL Configuration**:
 Se a confirmação de e-mail estiver habilitada (padrão), o usuário recebe um link
 que passa por `/auth/callback` e cria a sessão. Para testar sem e-mail, é possível
 desabilitar a confirmação no painel — nesse caso o cadastro já entra no dashboard.
+Neste projeto de teste, **Confirm email** está desativado em
+**Authentication → Sign In / Providers**; reative antes de publicar.
 
 ### 5. Rodar
 

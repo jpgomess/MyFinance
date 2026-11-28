@@ -24,15 +24,31 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-11-26 | Redefinição de senha fora do MVP                                            | O escopo pede cadastro, login e logout; pode entrar em um próximo ciclo.                                                             |
 | 2026-11-26 | "Saldo" do dashboard é o resultado do mês (receitas − despesas)             | Segue o escopo do resumo mensal; o saldo acumulado por conta fica na tela de Contas.                                                 |
 
-## Status da sessão (2026-11-26)
+## Status da sessão (2026-11-27)
 
-Itens do MVP implementados no código, com testes de domínio, lint, typecheck e build
-verdes. A validação contra um projeto Supabase real ainda depende de credenciais:
+MVP implementado e validado contra o projeto Supabase real `MyFinance`
+(`vsqjjgusgsefereucktx`, us-east-2). Testes de domínio, lint, typecheck e build
+verdes; fluxo de auth e RLS exercitados no navegador.
 
-- [ ] Aplicar as migrations em um projeto Supabase limpo (`npx supabase db push`).
-- [ ] Testar RLS com dois usuários distintos no painel/Studio.
-- [ ] Executar o fluxo completo de cadastro → confirmação de e-mail → login → logout.
-- [ ] Confirmar as URLs de redirect em Authentication → URL Configuration.
+- [x] Migration aplicada no projeto remoto (`npx supabase db push --remote --yes`).
+- [x] RLS testado com dois usuários distintos (app + PostgREST com o JWT de cada um).
+- [x] Fluxo cadastro → login → logout executado (confirmação de e-mail desativada no projeto de teste).
+- [x] URLs de redirect configuradas em Authentication → URL Configuration.
+- [x] Tipos regenerados a partir do banco (`npx supabase gen types typescript --remote`).
+- [ ] Reativar "Confirm email" em Authentication → Sign In / Providers antes de publicar.
+
+Resultados do teste de isolamento (usuário 2 tentando acessar dados do usuário 1):
+
+| Operação                                 | Resultado                                        |
+| ---------------------------------------- | ------------------------------------------------ |
+| `select` em `accounts`/`transactions`    | 200 com lista vazia (RLS filtra)                 |
+| `select` por id de registro do usuário 1 | 200 com lista vazia                              |
+| `update` por id de registro do usuário 1 | 200 com lista vazia; nenhuma linha alterada      |
+| `insert` com `user_id` do usuário 1      | 403 `new row violates row-level security policy` |
+| `/transactions/{id}/edit` do usuário 1   | 404 na aplicação                                 |
+
+Cada usuário recebeu 13 categorias padrão; `accounts` e `transactions` contêm
+apenas linhas com o `user_id` do respectivo dono.
 
 ## Fundação
 
@@ -63,7 +79,7 @@ verdes. A validação contra um projeto Supabase real ainda depende de credencia
 - [x] Índices em `user_id` e `date`.
 - [x] RLS habilitado com políticas de select/insert/update/delete por `auth.uid()`.
 - [x] Trigger de categorias padrão no cadastro de usuário.
-- [x] Tipos TypeScript do banco escritos à mão (equivalente a `supabase gen types`) em `src/lib/supabase/database.types.ts`.
+- [x] Tipos TypeScript do banco gerados com `supabase gen types` em `src/lib/supabase/database.types.ts`.
 - **Aceite:** migrations aplicam em projeto Supabase limpo e RLS impede leitura/escrita de dados de outro usuário.
 
 ### F4. Clientes Supabase e sessão
