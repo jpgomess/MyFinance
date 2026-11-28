@@ -53,6 +53,7 @@ export type Transaction = {
   description: string;
   date: string;
   source: TransactionSource;
+  externalId: string | null;
   createdAt: string;
   updatedAt: string;
 };

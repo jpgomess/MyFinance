@@ -4,10 +4,10 @@ Aplicativo web de finanças pessoais para o Brasil. Registra receitas, despesas 
 transferências, organiza lançamentos por categoria e conta, e mostra um resumo do
 mês atual com gráfico de despesas por categoria.
 
-> **Escopo atual — MVP:** autenticação por e-mail/senha, CRUD de contas,
-> categorias e lançamentos, filtros e dashboard do mês. Importação de extratos,
-> classificação automática, notas fiscais, assinatura e compartilhamento estão
-> fora desta fase.
+> **Escopo atual:** autenticação por e-mail/senha, CRUD de contas, categorias e
+> lançamentos, filtros, dashboard do mês e importação de extratos OFX (receitas
+> e despesas). Transferências no extrato, classificação automática, notas
+> fiscais, assinatura e compartilhamento estão fora desta fase.
 
 ## Stack
 
@@ -194,11 +194,11 @@ categorias padrão (via trigger no banco).
 
 Valores monetários são **inteiros em centavos** (`bigint`), nunca `float`.
 
-| Tabela         | Campos principais                                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `accounts`     | `user_id`, `name`, `type`, `initial_balance_cents`                                                                     |
-| `categories`   | `user_id`, `name`, `type` (`income`/`expense`), `color`, `is_default`                                                  |
-| `transactions` | `user_id`, `account_id`, `transfer_account_id`, `category_id`, `type`, `amount_cents`, `description`, `date`, `source` |
+| Tabela         | Campos principais                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts`     | `user_id`, `name`, `type`, `initial_balance_cents`                                                                                    |
+| `categories`   | `user_id`, `name`, `type` (`income`/`expense`), `color`, `is_default`                                                                 |
+| `transactions` | `user_id`, `account_id`, `transfer_account_id`, `category_id`, `type`, `amount_cents`, `description`, `date`, `source`, `external_id` |
 
 Regras relevantes:
 
@@ -210,8 +210,10 @@ Regras relevantes:
 - Saldo da conta é calculado: saldo inicial + receitas − despesas + transferências
   recebidas − transferências enviadas.
 - Excluir conta ou categoria com lançamentos é bloqueado por FK (`restrict`).
-- O campo `source` (`manual`/`import`) prepara a importação futura sem
-  implementá-la.
+- O campo `source` (`manual`/`import`) distingue lançamentos digitados de
+  lançamentos importados.
+- O campo `external_id` (FITID do OFX) garante idempotência na importação:
+  a mesma transação não é cadastrada duas vezes para a mesma conta.
 
 Categorias padrão criadas no primeiro acesso: Salário, Freelance, Investimentos,
 Outras receitas, Alimentação, Moradia, Transporte, Saúde, Educação, Lazer,
@@ -239,16 +241,19 @@ npm run build
 ```
 
 Os testes cobrem conversão de moeda, datas, saldo com transferências, agregações
-do dashboard e regras de transferência. A lista de lançamentos mostra os 200 mais
-recentes; saldos e dashboard paginam todas as linhas do período em blocos de
-1.000.
+do dashboard, regras de transferência, parser OFX (SGML 1.x e XML 2.x,
+Windows-1252/UTF-8) e validação do payload de importação. A lista de
+lançamentos mostra os 200 mais recentes; saldos e dashboard paginam todas as
+linhas do período em blocos de 1.000.
 
 ## Preparado para a próxima fase
 
-- `transactions.source` já distingue importação de lançamento manual.
-- Regras de domínio puras facilitam adicionar classificadores automáticos.
-- Repositórios isolam o acesso ao banco para novas fontes de dados.
-- Sem UI ou jobs de importação/OFX/CSV/PDF nesta fase.
+- Importação de extratos OFX disponível em `/transactions/import` (receitas e
+  despesas; transferências do extrato ficam para uma próxima versão).
+- CSV como formato alternativo e classificação automática por descrição são
+  próximos passos naturais.
+- `transactions.source` e `transactions.external_id` sustentam deduplicação
+  idempotente.
 
 ## Decisões
 

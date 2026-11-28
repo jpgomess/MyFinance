@@ -23,6 +23,10 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-11-26 | shadcn/ui no estilo `base-nova`, baseado em Base UI                         | Estilo padrão atual do gerador; componentes em `src/components/ui`.                                                                  |
 | 2026-11-26 | Redefinição de senha fora do MVP                                            | O escopo pede cadastro, login e logout; pode entrar em um próximo ciclo.                                                             |
 | 2026-11-26 | "Saldo" do dashboard é o resultado do mês (receitas − despesas)             | Segue o escopo do resumo mensal; o saldo acumulado por conta fica na tela de Contas.                                                 |
+| 2026-11-28 | OFX como formato inicial de importação de extratos                          | Padronizado, tipado e com `FITID` para deduplicação idempotente; CSV fica como fallback futuro.                                      |
+| 2026-11-28 | Deduplicação por `(user_id, account_id, external_id)`                       | Evita reimportar a mesma transação; lançamentos manuais permanecem com `external_id` nulo.                                           |
+| 2026-11-28 | Importação por conta, com revisão antes de gravar                           | Na revisão o usuário preenche apenas a categoria (ou ignora linhas); data/valor/descrição vêm do extrato.                            |
+| 2026-11-28 | MVP importa débitos e créditos; transferências ficam fora                   | Transferências no extrato serão tratadas em uma etapa posterior.                                                                     |
 
 ## Status da sessão (2026-11-27)
 
@@ -49,6 +53,19 @@ Resultados do teste de isolamento (usuário 2 tentando acessar dados do usuário
 
 Cada usuário recebeu 13 categorias padrão; `accounts` e `transactions` contêm
 apenas linhas com o `user_id` do respectivo dono.
+
+## Status da sessão (2026-11-28)
+
+Importação de extratos OFX implementada e validada end-to-end contra o extrato
+real do Banco do Brasil (46 transações, Windows-1252, SGML 1.02). Migration
+`20261128120000_transaction_external_id` aplicada no projeto remoto; tipos
+regenerados. Pipeline verde: format, lint, typecheck, 67 testes e build.
+
+- [x] Parser OFX com testes (12 casos) e fixture anonimizada.
+- [x] Deduplicação idempotente validada: reimportar o mesmo arquivo mostra
+      46 linhas como já importadas e não cria duplicatas.
+- [x] Fluxo completo exercitado no navegador: upload → prévia → categorização →
+      gravação → banner de sucesso → lista com marca "Importado".
 
 ## Fundação
 
@@ -192,6 +209,19 @@ apenas linhas com o `user_id` do respectivo dono.
 - [x] Exclusão com confirmação e retorno à lista.
 - **Aceite:** edição/exclusão afetam saldos e dashboard; dados de outro usuário são inacessíveis.
 
+## Importação
+
+### I1. Importação de extrato OFX
+
+- [x] Migration com `external_id`, índice único `(user_id, account_id, external_id)` e check de tamanho.
+- [x] Parser OFX server-side tolerante a SGML 1.x e XML 2.x, Windows-1252/UTF-8, conversão para centavos e datas em `America/Sao_Paulo`.
+- [x] Tela de upload + prévia com seleção de categoria por linha e opção de ignorar.
+- [x] Gravação em lote com deduplicação idempotente (upsert com `ignoreDuplicates`).
+- [x] Testes com fixture anonimizada (parser e validação do payload).
+- [x] Aviso de transferências deixadas de fora e linhas ignoradas por dados inválidos.
+- **Aceite:** importar o mesmo extrato duas vezes não duplica lançamentos; reimportação mostra as linhas como já importadas.
+- **Pendente:** CSV como formato alternativo; transferências no extrato; classificação automática por descrição.
+
 ## Dashboard
 
 ### H1. Resumo do mês atual
@@ -209,5 +239,5 @@ apenas linhas com o `user_id` do respectivo dono.
 - [x] `BACKLOG.md` atualizado.
 - [x] `npm run lint`, `typecheck`, `test`, `build` verdes.
 - [x] Commits Conventional Commits por item.
-- [x] Estrutura preparada para importação/classificação (campo `source`, pasta de domínio extensível) sem implementá-las.
+- [x] Importação de extratos OFX implementada (receitas e despesas); transferências no extrato e classificação automática ficam para uma próxima versão.
 - **Aceite:** pipeline local verde e repositório limpo.

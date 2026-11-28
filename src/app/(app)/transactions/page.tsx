@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -72,6 +72,9 @@ export default async function TransactionsPage({
     : !parsedFilters.success
       ? "Filtros inválidos. Ajuste as datas ou os identificadores."
       : undefined;
+  const importedParam = firstQueryParam(params.imported);
+  const importedCount =
+    importedParam && /^\d+$/.test(importedParam) ? Number(importedParam) : null;
 
   const [accounts, categories, transactions] = await Promise.all([
     listAccounts(user.id),
@@ -85,10 +88,19 @@ export default async function TransactionsPage({
         title="Lançamentos"
         description="Receitas, despesas e transferências, com filtros por período, conta e categoria."
         action={
-          <Button render={<Link href="/transactions/new" />}>
-            <Plus />
-            Novo lançamento
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              render={<Link href="/transactions/import" />}
+            >
+              <FileUp />
+              Importar extrato
+            </Button>
+            <Button render={<Link href="/transactions/new" />}>
+              <Plus />
+              Novo lançamento
+            </Button>
+          </div>
         }
       />
 
@@ -98,6 +110,19 @@ export default async function TransactionsPage({
           role="alert"
         >
           {errorMessage}
+        </p>
+      ) : null}
+
+      {importedCount !== null ? (
+        <p
+          className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+          role="status"
+        >
+          {importedCount === 0
+            ? "Nenhum lançamento novo foi importado (todos já existiam)."
+            : `${importedCount} lançamento${
+                importedCount === 1 ? "" : "s"
+              } importado${importedCount === 1 ? "" : "s"} com sucesso.`}
         </p>
       ) : null}
 

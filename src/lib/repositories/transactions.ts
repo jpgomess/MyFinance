@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ImportRowType } from "@/lib/domain/import";
 import type {
   Account,
   Category,
@@ -38,6 +39,7 @@ function mapTransaction(row: TransactionRow): Transaction {
     description: row.description,
     date: row.date,
     source: row.source as TransactionSource,
+    externalId: row.external_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -265,6 +267,84 @@ export async function updateTransaction(
   }
 
   return mapTransaction(data);
+}
+
+/** Identificadores já usados na conta, para evitar reimportar o mesmo extrato. */
+export async function listImportedExternalIds(
+  userId: string,
+  accountId: string,
+): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("external_id")
+    .eq("user_id", userId)
+    .eq("account_id", accountId)
+    .not("external_id", "is", null);
+
+  if (error) {
+    throw error;
+  }
+
+  return new Set(
+    (data ?? [])
+      .map((row) => row.external_id)
+      .filter((externalId): externalId is string => Boolean(externalId)),
+  );
+}
+
+export type ImportedTransactionInput = {
+  externalId: string;
+  date: string;
+  description: string;
+  type: ImportRowType;
+  amountCents: number;
+  categoryId: string;
+};
+
+/**
+ * Grava as linhas revisadas em uma única instrução. O índice único
+ * (user_id, account_id, external_id) garante idempotência: linhas repetidas
+ * são ignoradas sem interromper o restante da importação.
+ *
+ * Retorna quantas linhas foram realmente inseridas.
+ */
+export async function createImportedTransactions(
+  userId: string,
+  accountId: string,
+  rows: ImportedTransactionInput[],
+): Promise<number> {
+  if (rows.length === 0) {
+    return 0;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .upsert(
+      rows.map((row) => ({
+        user_id: userId,
+        account_id: accountId,
+        category_id: row.categoryId,
+        type: row.type,
+        amount_cents: row.amountCents,
+        description: row.description,
+        date: row.date,
+        source: "import",
+        external_id: row.externalId,
+      })),
+      {
+        onConflict: "user_id,account_id,external_id",
+        ignoreDuplicates: true,
+      },
+    )
+    .select("id");
+
+  if (error) {
+    throw error;
+  }
+
+  return data?.length ?? 0;
 }
 
 export async function deleteTransaction(
