@@ -316,9 +316,7 @@ export default async function TransactionsPage({
             <input type="hidden" name="page" value="1" />
 
             <div className="flex items-end gap-2">
-              <Button type="submit" className="flex-1">
-                Filtrar
-              </Button>
+              <Button type="submit">Filtrar</Button>
               <Button
                 type="button"
                 variant="outline"
