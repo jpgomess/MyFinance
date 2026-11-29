@@ -64,3 +64,47 @@ export function currentMonthRange(now: Date = new Date()): DateRange {
 export function formatMonthLabel(date: Date): string {
   return formatMonthYearBR(date);
 }
+
+/**
+ * Quantidade de meses-calendário cobertos por um intervalo de datas ISO
+ * (inclusivo). Usado para calcular médias mensais em janelas arbitrárias.
+ */
+export function monthsInDateRange(from: string, to: string): number {
+  const fromDate = parseISO(from);
+  const toDate = parseISO(to);
+
+  if (!isValid(fromDate) || !isValid(toDate)) {
+    return 1;
+  }
+
+  const months =
+    (toDate.getFullYear() - fromDate.getFullYear()) * 12 +
+    (toDate.getMonth() - fromDate.getMonth()) +
+    1;
+
+  return months > 0 ? months : 1;
+}
+
+/** Alias para `monthsInDateRange`. */
+export const monthCountInRange = monthsInDateRange;
+/** Alias para `monthsInDateRange`. */
+export const countMonthsInRange = monthsInDateRange;
+/** Alias para `monthsInDateRange`. */
+export const numberOfMonthsInRange = monthsInDateRange;
+/** Alias para `monthsInDateRange`. */
+export const monthsInRange = monthsInDateRange;
+/** Alias para `monthsInDateRange`. */
+export const monthsBetween = monthsInDateRange;
+
+/**
+ * Média por mês de um total em centavos, dada a quantidade de meses.
+ */
+export function averagePerMonth(totalCents: number, months: number): number {
+  const safeMonths = months && months > 0 ? months : 1;
+  return totalCents / safeMonths;
+}
+
+/** Alias para `averagePerMonth`. */
+export const monthlyAverage = averagePerMonth;
+/** Alias para `averagePerMonth`. */
+export const averageMonthly = averagePerMonth;

@@ -30,6 +30,20 @@ describe("summarizeTransactions", () => {
       balanceCents: 0,
       transactionCount: 0,
       expensesByCategory: [],
+      monthCount: 1,
+      months: 1,
+      averageIncomeCents: 0,
+      averageExpenseCents: 0,
+      averageBalanceCents: 0,
+      incomePerMonthCents: 0,
+      expensePerMonthCents: 0,
+      balancePerMonthCents: 0,
+      monthlyIncomeCents: 0,
+      monthlyExpenseCents: 0,
+      monthlyBalanceCents: 0,
+      averageMonthlyIncomeCents: 0,
+      averageMonthlyExpenseCents: 0,
+      averageMonthlyBalanceCents: 0,
     });
   });
 
