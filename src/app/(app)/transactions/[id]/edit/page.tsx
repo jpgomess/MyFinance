@@ -14,6 +14,10 @@ import { centsToInputValue } from "@/lib/domain/money";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
 import { getTransaction } from "@/lib/repositories/transactions";
+import {
+  firstQueryParam,
+  transactionFilterSchema,
+} from "@/lib/validation/filters";
 import { transactionIdSchema } from "@/lib/validation/transaction";
 
 import { updateTransactionAction } from "../../actions";
@@ -25,8 +29,10 @@ export const metadata: Metadata = {
 
 export default async function EditTransactionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
   const parsedId = transactionIdSchema.safeParse(id);
@@ -34,6 +40,26 @@ export default async function EditTransactionPage({
   if (!parsedId.success) {
     notFound();
   }
+
+  const paramsObj = await searchParams;
+  const rawFilters = {
+    from: firstQueryParam(paramsObj.from),
+    to: firstQueryParam(paramsObj.to),
+    accountId: firstQueryParam(paramsObj.accountId),
+    categoryId: firstQueryParam(paramsObj.categoryId),
+    description: firstQueryParam(paramsObj.description),
+    type: firstQueryParam(paramsObj.type),
+  };
+  const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
+  const filters = parsedFilters.success ? parsedFilters.data : {};
+  const returnParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      returnParams.set(key, String(value));
+    }
+  }
+  const returnQuery = returnParams.toString();
+  const returnTo = returnQuery ? `/transactions?${returnQuery}` : "/transactions";
 
   const user = await requireUser();
   const [transaction, accounts, categories] = await Promise.all([
@@ -84,6 +110,8 @@ export default async function EditTransactionPage({
               transferAccountId: transaction.transferAccountId,
             }}
             submitLabel="Salvar alterações"
+             cancelHref={returnTo}
+             returnTo={returnTo}
           />
         </CardContent>
       </Card>

@@ -45,6 +45,7 @@ export function TransactionForm({
   defaultValues,
   submitLabel,
   cancelHref = "/transactions",
+  returnTo,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   accounts: AccountOption[];
@@ -52,6 +53,7 @@ export function TransactionForm({
   defaultValues: TransactionFormDefaults;
   submitLabel: string;
   cancelHref?: string;
+  returnTo?: string;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [type, setType] = useState<TransactionType>(
@@ -67,6 +69,9 @@ export function TransactionForm({
     <form action={formAction} className="space-y-5">
       {defaultValues.id ? (
         <input type="hidden" name="id" value={defaultValues.id} />
+      ) : null}
+      {returnTo ? (
+        <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
 
       <div className="space-y-2">

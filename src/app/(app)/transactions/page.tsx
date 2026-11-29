@@ -52,6 +52,17 @@ const TYPE_STYLES: Record<TransactionType, string> = {
 const selectClassName =
   "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
 
+function buildFilterQuery(filters: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -358,7 +369,7 @@ export default async function TransactionsPage({
                             size="sm"
                             render={
                               <Link
-                                href={`/transactions/${transaction.id}/edit`}
+                                href={`/transactions/${transaction.id}/edit${buildFilterQuery(rawFilters)}`}
                               />
                             }
                           >
@@ -369,6 +380,7 @@ export default async function TransactionsPage({
                             id={transaction.id}
                             label={`Excluir ${transaction.description}`}
                             confirmation={`Excluir o lançamento "${transaction.description}"?`}
+                              returnTo={`/transactions${buildFilterQuery(rawFilters)}`}
                           />
                         </div>
                       </TableCell>

@@ -101,10 +101,16 @@ export async function updateTransactionAction(
     return { status: "error", message: transactionErrorMessage(error) };
   }
 
+  const returnTo = formData.get("returnTo");
+  const target =
+    typeof returnTo === "string" && returnTo.startsWith("/transactions")
+      ? returnTo
+      : "/transactions";
+
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
-  redirect("/transactions");
+  redirect(target);
 }
 
 export async function deleteTransactionAction(
