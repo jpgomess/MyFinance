@@ -125,6 +125,12 @@ export default async function TransactionsPage({
     page: firstQueryParam(params.page),
     pageSize: firstQueryParam(params.pageSize),
     limit: firstQueryParam(params.limit),
+    sortBy: firstQueryParam(params.sortBy),
+    sortDir: firstQueryParam(params.sortDir),
+    sort: firstQueryParam(params.sort),
+    dir: firstQueryParam(params.dir),
+    orderBy: firstQueryParam(params.orderBy),
+    orderDir: firstQueryParam(params.orderDir),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
   const filters = (parsedFilters.success
