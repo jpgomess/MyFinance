@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { FileUp, Upload } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { CheckSquare, FileUp, Square, Upload } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -65,6 +65,8 @@ export function ImportForm({
     initialImportActionState,
   );
   const [choosingFile, setChoosingFile] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const preview = choosingFile ? undefined : state.preview;
 
@@ -113,13 +115,31 @@ export function ImportForm({
 
           <div className="space-y-2">
             <Label htmlFor="file">Arquivo OFX</Label>
-            <Input
-              id="file"
-              name="file"
-              type="file"
-              accept=".ofx,.qfx,application/x-ofx,text/plain"
-              required
-            />
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                id="file"
+                name="file"
+                type="file"
+                accept=".ofx,.qfx,application/x-ofx,text/plain"
+                required
+                className="sr-only"
+                onChange={(event) =>
+                  setFileName(event.target.files?.[0]?.name ?? "")
+                }
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload />
+                Escolher arquivo
+              </Button>
+              <span className="text-muted-foreground min-w-0 truncate text-sm">
+                {fileName || "Nenhum arquivo escolhido"}
+              </span>
+            </div>
             <p className="text-muted-foreground text-xs">
               Tamanho máximo de 5 MB.
             </p>
@@ -138,7 +158,7 @@ export function ImportForm({
             <Button
               type="button"
               variant="outline"
-              render={<Link href="/transactions" />}
+              render={<Link href="/transactions/new" />}
             >
               Cancelar
             </Button>
@@ -174,6 +194,84 @@ function ReviewStep({
     initialImportActionState,
   );
 
+  const dragModeRef = useRef<"select" | "deselect" | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  function applyDragMode(index: number, mode: "select" | "deselect") {
+    setRows((current) =>
+      current.map((row) =>
+        row.index === index && !row.duplicate
+          ? { ...row, include: mode === "select" }
+          : row,
+      ),
+    );
+  }
+
+  function handleCheckboxMouseDown(row: ReviewRow, event: React.MouseEvent) {
+    if (row.duplicate) {
+      return;
+    }
+
+    isDraggingRef.current = true;
+    const mode: "select" | "deselect" = row.include ? "deselect" : "select";
+    dragModeRef.current = mode;
+    dragStartRef.current = { x: event.clientX, y: event.clientY };
+    setIsDragging(true);
+    applyDragMode(row.index, mode);
+  }
+
+  function handleRowMouseEnter(row: ReviewRow, event: React.MouseEvent) {
+    if (!isDraggingRef.current || row.duplicate) {
+      return;
+    }
+
+    const start = dragStartRef.current;
+
+    if (start) {
+      const distance = Math.hypot(
+        event.clientX - start.x,
+        event.clientY - start.y,
+      );
+
+      // Um clique simples não deve arrastar para as linhas vizinhas.
+      if (distance < 6) {
+        return;
+      }
+    }
+
+    const mode = dragModeRef.current;
+
+    if (!mode) {
+      return;
+    }
+
+    applyDragMode(row.index, mode);
+  }
+
+  function stopDragging() {
+    isDraggingRef.current = false;
+    dragModeRef.current = null;
+    dragStartRef.current = null;
+    setIsDragging(false);
+  }
+
+  const allSelectableRows = rows.filter((row) => !row.duplicate);
+  const allSelected =
+    allSelectableRows.length > 0 &&
+    allSelectableRows.every((row) => row.include);
+
+  function toggleAll() {
+    const shouldSelect = allSelectableRows.some((row) => !row.include);
+
+    setRows((current) =>
+      current.map((row) =>
+        row.duplicate ? row : { ...row, include: shouldSelect },
+      ),
+    );
+  }
+
   const includedRows = rows.filter((row) => row.include);
   const missingCategory = includedRows.some((row) => !row.categoryId);
   const incomeTotal = includedRows
@@ -202,16 +300,6 @@ function ReviewStep({
     })),
   });
 
-  function toggleRow(index: number) {
-    setRows((current) =>
-      current.map((row) =>
-        row.index === index && !row.duplicate
-          ? { ...row, include: !row.include }
-          : row,
-      ),
-    );
-  }
-
   function setCategory(index: number, categoryId: string) {
     setRows((current) =>
       current.map((row) =>
@@ -219,6 +307,14 @@ function ReviewStep({
       ),
     );
   }
+
+  useEffect(() => {
+    window.addEventListener("mouseup", stopDragging);
+
+    return () => {
+      window.removeEventListener("mouseup", stopDragging);
+    };
+  }, []);
 
   const periodLabel =
     preview.periodFrom && preview.periodTo
@@ -286,20 +382,40 @@ function ReviewStep({
             </p>
           ) : null}
 
-          {includedRows.length === 0 ? (
-            <p
-              className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-sm"
-              role="status"
-            >
-              Nenhuma linha selecionada. Marque as linhas que deseja importar.
-            </p>
-          ) : null}
-
-          <div className="overflow-x-auto">
+          <div
+            className={
+              isDragging ? "overflow-x-auto select-none" : "overflow-x-auto"
+            }
+          >
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-10">Importar</TableHead>
+                  <TableHead className="w-10">
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={toggleAll}
+                        className="text-muted-foreground hover:text-foreground rounded p-0.5 transition-colors"
+                        title={
+                          allSelected
+                            ? "Desselecionar todas as linhas"
+                            : "Selecionar todas as linhas"
+                        }
+                        aria-label={
+                          allSelected
+                            ? "Desselecionar todas as linhas"
+                            : "Selecionar todas as linhas"
+                        }
+                      >
+                        {allSelected ? (
+                          <CheckSquare className="size-4" />
+                        ) : (
+                          <Square className="size-4" />
+                        )}
+                      </button>
+                      <span>Importar</span>
+                    </div>
+                  </TableHead>
                   <TableHead>Data</TableHead>
                   <TableHead>Descrição</TableHead>
                   <TableHead>Tipo</TableHead>
@@ -309,14 +425,22 @@ function ReviewStep({
               </TableHeader>
               <TableBody>
                 {rows.map((row) => (
-                  <TableRow key={row.index}>
+                  <TableRow
+                    key={row.index}
+                    onMouseEnter={(event) => handleRowMouseEnter(row, event)}
+                    className="select-none"
+                  >
                     <TableCell>
                       <input
                         type="checkbox"
                         checked={row.include}
                         disabled={row.duplicate}
-                        onChange={() => toggleRow(row.index)}
+                        onChange={() => {}}
+                        onMouseDown={(event) =>
+                          handleCheckboxMouseDown(row, event)
+                        }
                         aria-label={`Importar ${row.description}`}
+                        className="cursor-pointer"
                       />
                     </TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -12,6 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { headers } from "next/headers";
+
 import { requireUser } from "@/lib/auth";
 import { todayInBrazil } from "@/lib/domain/dates";
 import { listAccounts } from "@/lib/repositories/accounts";
@@ -31,11 +33,25 @@ export default async function NewTransactionPage() {
     listCategories(user.id),
   ]);
 
+  const headerList = await headers();
+  const referer = headerList.get("referer") ?? "";
+  const cancelHref = referer.includes("/dashboard")
+    ? "/dashboard"
+    : "/transactions";
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Novo lançamento"
         description="Registre uma receita, despesa ou transferência entre suas contas."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" render={<Link href="/transactions/import" />}>
+              <FileUp />
+              Importar extrato
+            </Button>
+          </div>
+        }
       />
 
       {accounts.length === 0 ? (
@@ -72,6 +88,7 @@ export default async function NewTransactionPage() {
                 type: "expense",
               }}
               submitLabel="Registrar lançamento"
+              cancelHref={cancelHref}
             />
           </CardContent>
         </Card>
