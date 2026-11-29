@@ -101,15 +101,22 @@ export async function updateTransactionAction(
     return { status: "error", message: transactionErrorMessage(error) };
   }
 
+  const isModal = formData.get("modal") === "1";
+
+  revalidatePath("/transactions");
+  revalidatePath("/dashboard");
+  revalidatePath("/accounts");
+
+  if (isModal) {
+    return { status: "success", message: "Lançamento atualizado." };
+  }
+
   const returnTo = formData.get("returnTo");
   const target =
     typeof returnTo === "string" && returnTo.startsWith("/transactions")
       ? returnTo
       : "/transactions";
 
-  revalidatePath("/transactions");
-  revalidatePath("/dashboard");
-  revalidatePath("/accounts");
   redirect(target);
 }
 

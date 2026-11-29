@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { formatDateBR } from "@/lib/domain/dates";
-import { formatCentsBRL } from "@/lib/domain/money";
+import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
 import type { TransactionType } from "@/lib/domain/types";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
@@ -36,6 +36,7 @@ import {
 import { TRANSACTION_TYPE_LABELS } from "@/lib/validation/transaction";
 
 import { deleteTransactionAction } from "./actions";
+import { EditTransactionModalButton } from "./edit-modal";
 import { PageSizeControl } from "./page-size-control";
 
 export const metadata: Metadata = {
@@ -538,18 +539,30 @@ export default async function TransactionsPage({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            render={
-                              <Link
-                                href={`/transactions/${transaction.id}/edit${buildFilterQuery(rawFilters)}`}
-                              />
-                            }
-                          >
-                            <Pencil className="size-4" />
-                            <span className="sr-only">Editar</span>
-                          </Button>
+                          <EditTransactionModalButton
+                            defaultValues={{
+                              id: transaction.id,
+                              description: transaction.description,
+                              amount: centsToInputValue(transaction.amountCents),
+                              date: transaction.date,
+                              type: transaction.type,
+                              accountId: transaction.accountId,
+                              categoryId: transaction.categoryId,
+                              transferAccountId: transaction.transferAccountId,
+                            }}
+                            accounts={accounts.map(({ id: accountId, name }) => ({
+                              id: accountId,
+                              name,
+                            }))}
+                            categories={categories.map(
+                              ({ id: categoryId, name, type, color }) => ({
+                                id: categoryId,
+                                name,
+                                type,
+                                color,
+                              }),
+                            )}
+                          />
                           <ConfirmDeleteForm
                             action={deleteTransactionAction}
                             id={transaction.id}

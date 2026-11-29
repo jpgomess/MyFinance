@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useEffect, useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,9 @@ export function TransactionForm({
   submitLabel,
   cancelHref = "/transactions",
   returnTo,
+  modal = false,
+  onCancel,
+  onSuccess,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   accounts: AccountOption[];
@@ -54,11 +57,20 @@ export function TransactionForm({
   submitLabel: string;
   cancelHref?: string;
   returnTo?: string;
+  modal?: boolean;
+  onCancel?: () => void;
+  onSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [type, setType] = useState<TransactionType>(
     defaultValues.type ?? "expense",
   );
+
+  useEffect(() => {
+    if (state.status === "success" && onSuccess) {
+      onSuccess();
+    }
+  }, [state.status, onSuccess]);
 
   const isTransfer = type === "transfer";
   const categoryOptions = categories.filter(
@@ -73,6 +85,7 @@ export function TransactionForm({
       {returnTo ? (
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
+      {modal ? <input type="hidden" name="modal" value="1" /> : null}
 
       <div className="space-y-2">
         <Label htmlFor="type">Tipo</Label>
@@ -263,7 +276,8 @@ export function TransactionForm({
         <Button
           type="button"
           variant="outline"
-          render={<Link href={cancelHref} />}
+          onClick={onCancel}
+          render={onCancel ? undefined : <Link href={cancelHref} />}
         >
           Cancelar
         </Button>
