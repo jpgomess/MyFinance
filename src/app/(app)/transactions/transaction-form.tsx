@@ -44,12 +44,14 @@ export function TransactionForm({
   categories,
   defaultValues,
   submitLabel,
+  cancelHref = "/transactions",
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   accounts: AccountOption[];
   categories: CategoryOption[];
   defaultValues: TransactionFormDefaults;
   submitLabel: string;
+  cancelHref?: string;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [type, setType] = useState<TransactionType>(
@@ -256,7 +258,7 @@ export function TransactionForm({
         <Button
           type="button"
           variant="outline"
-          render={<Link href="/transactions" />}
+          render={<Link href={cancelHref} />}
         >
           Cancelar
         </Button>

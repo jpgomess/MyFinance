@@ -12,6 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { headers } from "next/headers";
+
 import { requireUser } from "@/lib/auth";
 import { todayInBrazil } from "@/lib/domain/dates";
 import { listAccounts } from "@/lib/repositories/accounts";
@@ -30,6 +32,12 @@ export default async function NewTransactionPage() {
     listAccounts(user.id),
     listCategories(user.id),
   ]);
+
+  const headerList = await headers();
+  const referer = headerList.get("referer") ?? "";
+  const cancelHref = referer.includes("/dashboard")
+    ? "/dashboard"
+    : "/transactions";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -80,6 +88,7 @@ export default async function NewTransactionPage() {
                 type: "expense",
               }}
               submitLabel="Registrar lançamento"
+              cancelHref={cancelHref}
             />
           </CardContent>
         </Card>

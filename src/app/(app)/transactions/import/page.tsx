@@ -27,11 +27,6 @@ export default async function ImportPage() {
       <PageHeader
         title="Importar extrato"
         description="Leia um arquivo OFX, revise as transações e escolha a categoria de cada uma."
-        action={
-          <Button variant="outline" render={<Link href="/transactions" />}>
-            Voltar
-          </Button>
-        }
       />
 
       {accounts.length === 0 ? (
