@@ -67,6 +67,22 @@ regenerados. Pipeline verde: format, lint, typecheck, 67 testes e build.
 - [x] Fluxo completo exercitado no navegador: upload → prévia → categorização →
       gravação → banner de sucesso → lista com marca "Importado".
 
+## Status da sessão (2026-11-29)
+
+Melhorias de UX na importação e navegação (branch `feat/import-review-bulk-select`, PR #2):
+
+- [x] Botão de selecionar/desselecionar todas as linhas na tabela de revisão.
+- [x] Seleção por arrasto (click-and-drag) com limiar de movimento.
+- [x] Input de arquivo estilizado (botão "Escolher arquivo" + "Nenhum arquivo escolhido").
+- [x] Remoção do aviso de "nenhuma linha selecionada".
+- [x] Alinhamento do cabeçalho "Importar" com os demais.
+- [x] Botão "Cancelar" da importação leva para `/transactions/new`.
+- [x] Remoção do botão "Voltar" na página de importação.
+- [x] Entrada de importação movida para a página "Novo lançamento".
+- [x] Botões do dashboard voltam a levar para `/transactions/new`.
+
+Pipeline verde: format, lint, typecheck, 76 testes, build.
+
 ## Fundação
 
 ### F1. Scaffold e ferramentas
@@ -219,6 +235,11 @@ regenerados. Pipeline verde: format, lint, typecheck, 67 testes e build.
 - [x] Gravação em lote com deduplicação idempotente (upsert com `ignoreDuplicates`).
 - [x] Testes com fixture anonimizada (parser e validação do payload).
 - [x] Aviso de transferências deixadas de fora e linhas ignoradas por dados inválidos.
+- [x] Botão de selecionar/desselecionar todas as linhas na tabela de revisão.
+- [x] Seleção por arrasto (click-and-drag) na tabela de revisão.
+- [x] Input de arquivo estilizado (botão "Escolher arquivo" + texto de status).
+- [x] Botão "Cancelar" da importação retorna para a página de novo lançamento.
+- [x] Entrada de importação movida para a página "Novo lançamento" (botões do dashboard levam ao novo lançamento).
 - **Aceite:** importar o mesmo extrato duas vezes não duplica lançamentos; reimportação mostra as linhas como já importadas.
 - **Pendente:** CSV como formato alternativo; transferências no extrato; classificação automática por descrição.
 
