@@ -64,7 +64,7 @@ export default async function DashboardPage() {
         title="Dashboard"
         description={`Resumo de ${formatMonthYearBR(parseISO(range.from))}. Transferências não entram nos totais.`}
         action={
-          <Button render={<Link href="/transactions/new" />}>
+          <Button render={<Link href="/transactions" />}>
             <Plus />
             Novo lançamento
           </Button>
@@ -127,7 +127,7 @@ export default async function DashboardPage() {
               title="Sem despesas neste mês"
               description="Quando você registrar despesas, a distribuição por categoria aparece aqui."
               action={
-                <Button render={<Link href="/transactions/new" />}>
+                <Button render={<Link href="/transactions" />}>
                   <Plus />
                   Registrar despesa
                 </Button>
