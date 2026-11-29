@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileUp, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -88,19 +88,10 @@ export default async function TransactionsPage({
         title="Lançamentos"
         description="Receitas, despesas e transferências, com filtros por período, conta e categoria."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              render={<Link href="/transactions/import" />}
-            >
-              <FileUp />
-              Importar extrato
-            </Button>
-            <Button render={<Link href="/transactions/new" />}>
-              <Plus />
-              Novo lançamento
-            </Button>
-          </div>
+          <Button render={<Link href="/transactions/new" />}>
+            <Plus />
+            Novo lançamento
+          </Button>
         }
       />
 
