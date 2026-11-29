@@ -24,7 +24,10 @@ export type TransactionFilters = {
   categoryId?: string;
   description?: string;
   type?: string;
+  page?: number;
+  pageSize?: number;
   limit?: number;
+  offset?: number;
 };
 
 const DEFAULT_LIMIT = 200;
@@ -163,11 +166,23 @@ export async function listTransactions(
     query = query.eq("type", filters.type);
   }
 
+  const pageSize = Math.min(
+    Math.max(filters.pageSize ?? filters.limit ?? DEFAULT_LIMIT, 1),
+    MAX_PAGE_SIZE,
+  );
+  const page =
+    filters.page && filters.page > 0
+      ? filters.page
+      : filters.offset
+        ? Math.floor(filters.offset / pageSize) + 1
+        : 1;
+  const offset = (page - 1) * pageSize;
+
   const { data, error } = await query
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
     .order("id", { ascending: true })
-    .limit(filters.limit ?? DEFAULT_LIMIT);
+    .range(offset, offset + pageSize - 1);
 
   if (error) {
     throw error;
@@ -185,6 +200,56 @@ export async function listTransactions(
   return (data ?? []).map((row) =>
     enrichTransaction(mapTransaction(row), accountMap, categoryMap),
   );
+}
+
+const MAX_PAGE_SIZE = 200;
+
+export async function countTransactions(
+  userId: string,
+  filters: Omit<
+    TransactionFilters,
+    "page" | "pageSize" | "limit" | "offset"
+  > = {},
+): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+
+  if (filters.from) {
+    query = query.gte("date", filters.from);
+  }
+
+  if (filters.to) {
+    query = query.lte("date", filters.to);
+  }
+
+  if (filters.accountId) {
+    query = query.or(
+      `account_id.eq.${filters.accountId},transfer_account_id.eq.${filters.accountId}`,
+    );
+  }
+
+  if (filters.categoryId) {
+    query = query.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.description) {
+    query = query.ilike("description", `%${filters.description}%`);
+  }
+
+  if (filters.type) {
+    query = query.eq("type", filters.type);
+  }
+
+  const { count, error } = await query;
+
+  if (error) {
+    throw error;
+  }
+
+  return count ?? 0;
 }
 
 export async function getTransaction(

@@ -41,6 +41,29 @@ const optionalType = z
     { error: "Tipo inválido." },
   );
 
+const optionalPositiveInt = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .refine(
+    (value) => !value || (/^\d+$/.test(value) && Number(value) > 0),
+    { error: "Número de página inválido." },
+  )
+  .transform((value) => (value ? Number(value) : undefined));
+
+const optionalPageSize = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .refine(
+    (value) =>
+      !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 200),
+    { error: "Quantidade por página inválida (1 a 200)." },
+  )
+  .transform((value) => (value ? Number(value) : undefined));
+
 export const transactionFilterSchema = z
   .object({
     from: optionalDate,
@@ -49,6 +72,9 @@ export const transactionFilterSchema = z
     categoryId: optionalUuid,
     description: optionalDescription,
     type: optionalType,
+    page: optionalPositiveInt,
+    pageSize: optionalPageSize,
+    limit: optionalPageSize,
   })
   .refine((value) => !value.from || !value.to || value.from <= value.to, {
     error: "A data inicial deve ser anterior à final.",

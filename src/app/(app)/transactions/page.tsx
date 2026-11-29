@@ -28,7 +28,7 @@ import { formatCentsBRL } from "@/lib/domain/money";
 import type { TransactionType } from "@/lib/domain/types";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
-import { listTransactions } from "@/lib/repositories/transactions";
+import { countTransactions, listTransactions } from "@/lib/repositories/transactions";
 import {
   firstQueryParam,
   transactionFilterSchema,
@@ -63,6 +63,22 @@ function buildFilterQuery(filters: Record<string, string | undefined>): string {
   return query ? `?${query}` : "";
 }
 
+function buildPageUrl(
+  baseFilters: Record<string, string | undefined>,
+  pageSize: number,
+  page: number,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(baseFilters)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  params.set("pageSize", String(pageSize));
+  params.set("page", String(page));
+  return `/transactions?${params.toString()}`;
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -77,9 +93,16 @@ export default async function TransactionsPage({
     categoryId: firstQueryParam(params.categoryId),
     description: firstQueryParam(params.description),
     type: firstQueryParam(params.type),
+    page: firstQueryParam(params.page),
+    pageSize: firstQueryParam(params.pageSize),
+    limit: firstQueryParam(params.limit),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
-  const filters = parsedFilters.success ? parsedFilters.data : {};
+  const filters = (parsedFilters.success
+    ? parsedFilters.data
+    : {}) as (typeof transactionFilterSchema)["_output"];
+  const pageSize = filters.pageSize ?? filters.limit ?? 25;
+  const currentPage = filters.page ?? 1;
   const errorMessage = params.error
     ? firstQueryParam(params.error)
     : !parsedFilters.success
@@ -89,10 +112,19 @@ export default async function TransactionsPage({
   const importedCount =
     importedParam && /^\d+$/.test(importedParam) ? Number(importedParam) : null;
 
-  const [accounts, categories, transactions] = await Promise.all([
+  const baseFilters = {
+    from: filters.from,
+    to: filters.to,
+    accountId: filters.accountId,
+    categoryId: filters.categoryId,
+    description: filters.description,
+    type: filters.type,
+  };
+  const [accounts, categories, transactions, totalCount] = await Promise.all([
     listAccounts(user.id),
     listCategories(user.id),
-    listTransactions(user.id, filters),
+    listTransactions(user.id, { ...baseFilters, page: currentPage, pageSize }),
+    countTransactions(user.id, baseFilters),
   ]);
 
   return (
@@ -239,6 +271,26 @@ export default async function TransactionsPage({
               </select>
             </div>
 
+            <div className="space-y-1">
+              <label htmlFor="pageSize" className="text-sm font-medium">
+                Por página
+              </label>
+              <select
+                id="pageSize"
+                name="pageSize"
+                defaultValue={String(pageSize)}
+                className={selectClassName}
+              >
+                {[25, 50, 100, 200].map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <input type="hidden" name="page" value="1" />
+
             <div className="flex items-end gap-2">
               <Button type="submit" className="flex-1">
                 Filtrar
@@ -259,7 +311,7 @@ export default async function TransactionsPage({
         <EmptyState
           title="Nenhum lançamento encontrado"
           description={
-            Object.values(rawFilters).some(Boolean)
+            Object.values(baseFilters).some(Boolean)
               ? "Nenhum lançamento corresponde aos filtros. Ajuste o período ou limpe os filtros."
               : "Registre sua primeira receita ou despesa para começar."
           }
@@ -275,11 +327,9 @@ export default async function TransactionsPage({
           <CardHeader>
             <CardTitle>Resultados</CardTitle>
             <CardDescription>
-              {transactions.length} lançamento
-              {transactions.length === 1 ? "" : "s"} · até 200 mais recentes
-              {transactions.length === 200
-                ? " — refine o período para ver os demais"
-                : ""}
+              {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total · página{" "}
+              {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))} ·{" "}
+              {pageSize} por página
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -389,6 +439,69 @@ export default async function TransactionsPage({
                 })}
               </TableBody>
             </Table>
+
+            <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <p className="text-muted-foreground text-sm">
+                Exibindo{" "}
+                {Math.min((currentPage - 1) * pageSize + 1, totalCount)}
+                –
+                {Math.min(currentPage * pageSize, totalCount)} de {totalCount}
+              </p>
+              <div className="flex items-center gap-2">
+                {currentPage > 1 ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage - 1,
+                        )}
+                      />
+                    }
+                  >
+                    Anterior
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    Anterior
+                  </Button>
+                )}
+                {currentPage < Math.ceil(totalCount / pageSize) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage + 1,
+                        )}
+                      />
+                    }
+                  >
+                    Próxima
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    Próxima
+                  </Button>
+                )}
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}
