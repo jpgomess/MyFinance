@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Pencil, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+
 import { TransactionForm } from "./transaction-form";
 import { updateTransactionAction } from "./actions";
 import type { TransactionFormDefaults } from "./transaction-form";
@@ -45,14 +47,16 @@ export function EditTransactionModalButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-md hover:bg-muted"
         aria-label="Editar lançamento"
       >
         <Pencil className="size-4" />
-      </button>
+        <span className="sr-only">Editar</span>
+      </Button>
 
       {open && mounted
         ? createPortal(
