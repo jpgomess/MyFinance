@@ -1,3 +1,10 @@
+## Fluxo de git (obrigatório)
+- Nunca modifique arquivos nem faça commit na branch `master`.
+- Antes de qualquer alteração, rode `git branch --show-current`.
+- Se estiver na `main`, crie uma branch (`feat/...` ou `fix/...`) e só então trabalhe.
+- Faça commits pequenos, um por passo que funciona.
+- Nunca faça push, merge, rebase nem `git reset --hard` sem eu pedir.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

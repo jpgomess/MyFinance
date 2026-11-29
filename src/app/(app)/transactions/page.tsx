@@ -64,6 +64,8 @@ export default async function TransactionsPage({
     to: firstQueryParam(params.to),
     accountId: firstQueryParam(params.accountId),
     categoryId: firstQueryParam(params.categoryId),
+    description: firstQueryParam(params.description),
+    type: firstQueryParam(params.type),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
   const filters = parsedFilters.success ? parsedFilters.data : {};
@@ -127,7 +129,7 @@ export default async function TransactionsPage({
         <CardContent>
           <form
             method="get"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             <div className="space-y-1">
               <label htmlFor="from" className="text-sm font-medium">
@@ -188,6 +190,39 @@ export default async function TransactionsPage({
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="description" className="text-sm font-medium">
+                Descrição
+              </label>
+              <input
+                id="description"
+                name="description"
+                type="text"
+                defaultValue={rawFilters.description ?? ""}
+                placeholder="Buscar na descrição"
+                className={selectClassName}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="type" className="text-sm font-medium">
+                Tipo
+              </label>
+              <select
+                id="type"
+                name="type"
+                defaultValue={rawFilters.type ?? ""}
+                className={selectClassName}
+              >
+                <option value="">Todos</option>
+                {Object.entries(TRANSACTION_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>

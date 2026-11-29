@@ -22,6 +22,8 @@ export type TransactionFilters = {
   to?: string;
   accountId?: string;
   categoryId?: string;
+  description?: string;
+  type?: string;
   limit?: number;
 };
 
@@ -151,6 +153,14 @@ export async function listTransactions(
 
   if (filters.categoryId) {
     query = query.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.description) {
+    query = query.ilike("description", `%${filters.description}%`);
+  }
+
+  if (filters.type) {
+    query = query.eq("type", filters.type);
   }
 
   const { data, error } = await query
