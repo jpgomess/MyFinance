@@ -158,7 +158,7 @@ export function ImportForm({
             <Button
               type="button"
               variant="outline"
-              render={<Link href="/transactions" />}
+              render={<Link href="/transactions/new" />}
             >
               Cancelar
             </Button>
