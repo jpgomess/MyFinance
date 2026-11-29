@@ -28,6 +28,8 @@ export type TransactionFilters = {
   pageSize?: number;
   limit?: number;
   offset?: number;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
 };
 
 const DEFAULT_LIMIT = 200;
@@ -178,15 +180,9 @@ export async function listTransactions(
         : 1;
   const offset = (page - 1) * pageSize;
 
-  const { data, error } = await query
-    .order("date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .range(offset, offset + pageSize - 1);
-
-  if (error) {
-    throw error;
-  }
+  const sortBy = filters.sortBy ?? "date";
+  const sortDir = filters.sortDir ?? "desc";
+  const ascending = sortDir === "asc";
 
   const [accounts, categories] = await Promise.all([
     listAccounts(userId),
@@ -196,6 +192,63 @@ export async function listTransactions(
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
   );
+
+  // Related (account/category name) sorting is done in memory to avoid
+  // relying on PostgREST embedded ordering.
+  if (sortBy === "account" || sortBy === "category") {
+    const { data, error } = await query
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    const enriched = (data ?? []).map((row) =>
+      enrichTransaction(mapTransaction(row), accountMap, categoryMap),
+    );
+
+    enriched.sort((a, b) => {
+      const left =
+        sortBy === "account"
+          ? a.account.name
+          : (a.category?.name ?? "");
+      const right =
+        sortBy === "account"
+          ? b.account.name
+          : (b.category?.name ?? "");
+      const cmp = left.localeCompare(right, "pt-BR", { sensitivity: "base" });
+      return ascending ? cmp : -cmp;
+    });
+
+    return enriched.slice(offset, offset + pageSize);
+  }
+
+  // Direct column sorting in the database.
+  let orderedQuery = query;
+  if (sortBy === "description") {
+    orderedQuery = orderedQuery.order("description", { ascending });
+  } else if (sortBy === "type") {
+    orderedQuery = orderedQuery.order("type", { ascending });
+  } else if (sortBy === "amount") {
+    orderedQuery = orderedQuery.order("amount_cents", { ascending });
+  } else {
+    orderedQuery = orderedQuery.order("date", { ascending });
+  }
+  // Stable tie-breakers.
+  orderedQuery = orderedQuery
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
+
+  const { data, error } = await orderedQuery.range(
+    offset,
+    offset + pageSize - 1,
+  );
+
+  if (error) {
+    throw error;
+  }
 
   return (data ?? []).map((row) =>
     enrichTransaction(mapTransaction(row), accountMap, categoryMap),

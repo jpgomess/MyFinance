@@ -80,6 +80,34 @@ function buildPageUrl(
   return `/transactions?${params.toString()}`;
 }
 
+function buildSortUrl(
+  baseFilters: Record<string, string | undefined>,
+  pageSize: number,
+  column: string,
+  currentSortBy: string,
+  currentSortDir: string,
+): string {
+  const nextDir =
+    currentSortBy === column
+      ? currentSortDir === "asc"
+        ? "desc"
+        : "asc"
+      : column === "date" || column === "amount"
+        ? "desc"
+        : "asc";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(baseFilters)) {
+    if (value && key !== "sortBy" && key !== "sortDir") {
+      params.set(key, value);
+    }
+  }
+  params.set("sortBy", column);
+  params.set("sortDir", nextDir);
+  params.set("pageSize", String(pageSize));
+  params.set("page", "1");
+  return `/transactions?${params.toString()}`;
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -104,6 +132,10 @@ export default async function TransactionsPage({
     : {}) as (typeof transactionFilterSchema)["_output"];
   const pageSize = filters.pageSize ?? filters.limit ?? 25;
   const currentPage = filters.page ?? 1;
+  const sortBy = filters.sortBy ?? filters.sort ?? filters.orderBy ?? "date";
+  const sortDir = (filters.sortDir ?? filters.dir ?? filters.orderDir ?? "desc") as
+    | "asc"
+    | "desc";
   const errorMessage = params.error
     ? firstQueryParam(params.error)
     : !parsedFilters.success
@@ -120,6 +152,8 @@ export default async function TransactionsPage({
     categoryId: filters.categoryId,
     description: filters.description,
     type: filters.type,
+    sortBy,
+    sortDir,
   };
   const [accounts, categories, transactions, totalCount] = await Promise.all([
     listAccounts(user.id),
@@ -378,12 +412,54 @@ export default async function TransactionsPage({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Descrição</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Conta</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="">
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "date", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Data{sortBy === "date" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "description", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Descrição{sortBy === "description" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "type", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Tipo{sortBy === "type" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "account", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Conta{sortBy === "account" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "category", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Categoria{sortBy === "category" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "amount", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1 justify-end"
+                    >
+                      Valor{sortBy === "amount" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
                   <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>

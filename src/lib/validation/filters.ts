@@ -64,6 +64,32 @@ const optionalPageSize = z
   )
   .transform((value) => (value ? Number(value) : undefined));
 
+const SORT_FIELDS = ["date", "description", "type", "account", "category", "amount"] as const;
+
+const optionalSortBy = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .refine(
+    (value) => !value || (SORT_FIELDS as readonly string[]).includes(value),
+    { error: "Campo de ordenação inválido." },
+  );
+
+const optionalSortDir = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .refine(
+    (value) => !value || value === "asc" || value === "desc",
+    { error: "Direção de ordenação inválida." },
+  )
+  .transform((value) =>
+    value === "asc" ? "asc" : value === "desc" ? "desc" : undefined,
+  );
+
 export const transactionFilterSchema = z
   .object({
     from: optionalDate,
@@ -75,6 +101,12 @@ export const transactionFilterSchema = z
     page: optionalPositiveInt,
     pageSize: optionalPageSize,
     limit: optionalPageSize,
+    sortBy: optionalSortBy,
+    sortDir: optionalSortDir,
+    sort: optionalSortBy,
+    dir: optionalSortDir,
+    orderBy: optionalSortBy,
+    orderDir: optionalSortDir,
   })
   .refine((value) => !value.from || !value.to || value.from <= value.to, {
     error: "A data inicial deve ser anterior à final.",
