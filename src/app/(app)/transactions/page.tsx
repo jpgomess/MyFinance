@@ -36,6 +36,7 @@ import {
 import { TRANSACTION_TYPE_LABELS } from "@/lib/validation/transaction";
 
 import { deleteTransactionAction } from "./actions";
+import { PageSizeControl } from "./page-size-control";
 
 export const metadata: Metadata = {
   title: "Lançamentos",
@@ -271,24 +272,6 @@ export default async function TransactionsPage({
               </select>
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="pageSize" className="text-sm font-medium">
-                Por página
-              </label>
-              <select
-                id="pageSize"
-                name="pageSize"
-                defaultValue={String(pageSize)}
-                className={selectClassName}
-              >
-                {[25, 50, 100, 200].map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <input type="hidden" name="page" value="1" />
 
             <div className="flex items-end gap-2">
@@ -325,12 +308,71 @@ export default async function TransactionsPage({
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Resultados</CardTitle>
-            <CardDescription>
-              {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total · página{" "}
-              {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))} ·{" "}
-              {pageSize} por página
-            </CardDescription>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Resultados</CardTitle>
+                <CardDescription>
+                  {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total · página{" "}
+                  {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))} ·{" "}
+                  {pageSize} por página
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <PageSizeControl value={pageSize} />
+                {currentPage > 1 ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage - 1,
+                        )}
+                      />
+                    }
+                  >
+                    {"<"}
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    {"<"}
+                  </Button>
+                )}
+                {currentPage < Math.ceil(totalCount / pageSize) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage + 1,
+                        )}
+                      />
+                    }
+                  >
+                    {">"}
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    {">"}
+                  </Button>
+                )}
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -440,68 +482,12 @@ export default async function TransactionsPage({
               </TableBody>
             </Table>
 
-            <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-              <p className="text-muted-foreground text-sm">
-                Exibindo{" "}
-                {Math.min((currentPage - 1) * pageSize + 1, totalCount)}
-                –
-                {Math.min(currentPage * pageSize, totalCount)} de {totalCount}
-              </p>
-              <div className="flex items-center gap-2">
-                {currentPage > 1 ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={
-                      <Link
-                        href={buildPageUrl(
-                          Object.fromEntries(
-                            Object.entries(baseFilters).map(([k, v]) => [
-                              k,
-                              v ?? undefined,
-                            ]),
-                          ),
-                          pageSize,
-                          currentPage - 1,
-                        )}
-                      />
-                    }
-                  >
-                    Anterior
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    Anterior
-                  </Button>
-                )}
-                {currentPage < Math.ceil(totalCount / pageSize) ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={
-                      <Link
-                        href={buildPageUrl(
-                          Object.fromEntries(
-                            Object.entries(baseFilters).map(([k, v]) => [
-                              k,
-                              v ?? undefined,
-                            ]),
-                          ),
-                          pageSize,
-                          currentPage + 1,
-                        )}
-                      />
-                    }
-                  >
-                    Próxima
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    Próxima
-                  </Button>
-                )}
-              </div>
-            </div>
+            <p className="text-muted-foreground mt-4 text-sm">
+              Exibindo{" "}
+              {Math.min((currentPage - 1) * pageSize + 1, totalCount)}
+              –
+              {Math.min(currentPage * pageSize, totalCount)} de {totalCount}
+            </p>
           </CardContent>
         </Card>
       )}
