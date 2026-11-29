@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -65,6 +65,8 @@ export function ImportForm({
     initialImportActionState,
   );
   const [choosingFile, setChoosingFile] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const preview = choosingFile ? undefined : state.preview;
 
@@ -113,13 +115,31 @@ export function ImportForm({
 
           <div className="space-y-2">
             <Label htmlFor="file">Arquivo OFX</Label>
-            <Input
-              id="file"
-              name="file"
-              type="file"
-              accept=".ofx,.qfx,application/x-ofx,text/plain"
-              required
-            />
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                id="file"
+                name="file"
+                type="file"
+                accept=".ofx,.qfx,application/x-ofx,text/plain"
+                required
+                className="sr-only"
+                onChange={(event) =>
+                  setFileName(event.target.files?.[0]?.name ?? "")
+                }
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload />
+                Escolher arquivo
+              </Button>
+              <span className="text-muted-foreground min-w-0 truncate text-sm">
+                {fileName || "Nenhum arquivo escolhido"}
+              </span>
+            </div>
             <p className="text-muted-foreground text-xs">
               Tamanho máximo de 5 MB.
             </p>
