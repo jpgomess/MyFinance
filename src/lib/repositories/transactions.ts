@@ -347,6 +347,22 @@ export async function createImportedTransactions(
   return data?.length ?? 0;
 }
 
+export async function deleteTransactionsByAccount(
+  userId: string,
+  accountId: string,
+): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("transactions")
+    .delete()
+    .eq("user_id", userId)
+    .or(`account_id.eq.${accountId},transfer_account_id.eq.${accountId}`);
+
+  if (error) {
+    throw error;
+  }
+}
+
 export async function deleteTransaction(
   userId: string,
   transactionId: string,

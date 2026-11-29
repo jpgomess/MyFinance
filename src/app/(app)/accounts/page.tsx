@@ -47,6 +47,12 @@ export default async function AccountsPage({
     listAllTransactions(user.id),
   ]);
   const balances = calculateAccountBalances(accounts, transactions);
+  const accountIdsWithTransactions = new Set(
+    transactions.flatMap((transaction) => [
+      transaction.accountId,
+      transaction.transferAccountId,
+    ]),
+  );
 
   return (
     <div className="space-y-6">
@@ -140,7 +146,16 @@ export default async function AccountsPage({
                             action={deleteAccountAction}
                             id={account.id}
                             label={`Excluir ${account.name}`}
-                            confirmation={`Excluir a conta "${account.name}"? Contas com lançamentos não podem ser excluídas.`}
+                            confirmation={
+                              accountIdsWithTransactions.has(account.id)
+                                ? `Excluir a conta "${account.name}" e todos os seus lançamentos? Esta ação não pode ser desfeita.`
+                                : `Excluir a conta "${account.name}"?`
+                            }
+                            confirmationText={
+                              accountIdsWithTransactions.has(account.id)
+                                ? `excluir-${account.name}`
+                                : undefined
+                            }
                           />
                         </div>
                       </TableCell>

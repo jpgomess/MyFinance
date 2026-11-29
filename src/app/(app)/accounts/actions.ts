@@ -15,6 +15,7 @@ import {
   updateAccount,
 } from "@/lib/repositories/accounts";
 import { accountIdSchema, accountInputSchema } from "@/lib/validation/account";
+import { deleteTransactionsByAccount } from "@/lib/repositories/transactions";
 
 function accountErrorMessage(error: unknown): string {
   if (isDatabaseError(error) && error.code === "23503") {
@@ -103,11 +104,12 @@ export async function deleteAccountAction(formData: FormData): Promise<void> {
   }
 
   try {
+    await deleteTransactionsByAccount(user.id, id.data);
     await deleteAccount(user.id, id.data);
   } catch (error) {
     const message =
       isDatabaseError(error) && error.code === "23503"
-        ? "Não é possível excluir uma conta com lançamentos."
+        ? "Não é possível excluir a conta porque ela ainda possui lançamentos."
         : "Não foi possível excluir a conta.";
 
     redirect(`/accounts?error=${encodeURIComponent(message)}`);
