@@ -193,14 +193,6 @@ function DeltaBadge({
   comparison: PeriodComparison;
   favorableWhen: "up" | "down";
 }) {
-  if (comparison.changePct === null) {
-    return (
-      <p className="text-muted-foreground text-xs">
-        Sem base de comparação no período anterior.
-      </p>
-    );
-  }
-
   const increased = comparison.deltaCents > 0;
   const favorable =
     comparison.deltaCents === 0
@@ -220,6 +212,15 @@ function DeltaBadge({
   const signedDelta = `${
     comparison.deltaCents > 0 ? "+" : "−"
   }${formatCentsBRL(Math.abs(comparison.deltaCents))}`;
+
+  if (comparison.changePct === null) {
+    return (
+      <p className="text-muted-foreground text-xs">
+        {signedDelta} vs. anterior (sem base percentual).
+      </p>
+    );
+  }
+
   const changeLabel =
     Math.abs(comparison.changePct) <= 2
       ? `${formatPercent(Math.abs(comparison.changePct))} (${signedDelta})`
@@ -451,7 +452,7 @@ export default async function DashboardPage({
     { id: "3m", label: "3 meses", range: lastMonthsRange(3) },
     { id: "6m", label: "6 meses", range: lastMonthsRange(6) },
     { id: "12m", label: "12 meses", range: lastMonthsRange(12) },
-    { id: "ano", label: "Ano atual", range: yearToDateRange() },
+    { id: "ano", label: "Ano até agora", range: yearToDateRange() },
   ];
   const activePresetId = presets.find(
     (preset) =>
