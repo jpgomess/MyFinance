@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { parseISO } from "date-fns";
-import { ArrowDownLeft, ArrowUpRight, Plus, Wallet } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarDays,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Wallet,
+} from "lucide-react";
 
+import { CashFlowChart } from "@/components/cash-flow-chart";
+import {
+  CategoryBreakdownTable,
+  type CategoryBreakdownRow,
+  type ChangeTone,
+} from "@/components/category-breakdown-table";
+import { DailyExpenseChart } from "@/components/daily-expense-chart";
+import { DashboardTabs } from "@/components/dashboard-tabs";
 import { EmptyState } from "@/components/empty-state";
 import {
   ExpenseChart,
   type ExpenseChartDatum,
 } from "@/components/expense-chart";
+import { InsightList } from "@/components/insight-list";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,25 +34,235 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { WeekdayChart } from "@/components/weekday-chart";
 import { requireUser } from "@/lib/auth";
+import {
+  buildCategoryBreakdown,
+  buildDailySeries,
+  buildInsights,
+  buildMonthlySeries,
+  buildWeekdayBreakdown,
+  comparePeriods,
+  previousPeriodRange,
+  savingsRate,
+  topTransactions,
+  type CategoryBreakdownItem,
+  type PeriodComparison,
+} from "@/lib/domain/analytics";
 import {
   currentMonthRange,
   formatDateBR,
   formatMonthYearBR,
+  lastMonthsRange,
   monthsInDateRange,
+  todayInBrazil,
+  yearToDateRange,
+  type DateRange,
 } from "@/lib/domain/dates";
 import { formatCentsBRL } from "@/lib/domain/money";
 import { summarizeTransactions } from "@/lib/domain/summaries";
+import type { Category } from "@/lib/domain/types";
+import { formatPercent } from "@/lib/format";
+import { buildTransactionsHref } from "@/lib/links";
+import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
-import { listAllTransactions } from "@/lib/repositories/transactions";
+import { listTransactionsForAnalytics } from "@/lib/repositories/transactions";
 import {
   firstQueryParam,
   transactionFilterSchema,
 } from "@/lib/validation/filters";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
+
+const DASHBOARD_VIEWS = ["visao-geral", "categorias", "padroes"] as const;
+
+type DashboardView = (typeof DASHBOARD_VIEWS)[number];
+
+const VIEW_LABELS: Record<DashboardView, string> = {
+  "visao-geral": "Visão geral",
+  categorias: "Categorias",
+  padroes: "Padrões",
+};
+
+const selectClassName =
+  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
+
+function resolveView(value: string | undefined): DashboardView {
+  return DASHBOARD_VIEWS.find((view) => view === value) ?? "visao-geral";
+}
+
+function buildDashboardHref({
+  from,
+  to,
+  accountId,
+  view,
+}: {
+  from?: string;
+  to?: string;
+  accountId?: string;
+  view?: DashboardView;
+}): string {
+  const params = new URLSearchParams();
+
+  if (from) {
+    params.set("from", from);
+  }
+
+  if (to) {
+    params.set("to", to);
+  }
+
+  if (accountId) {
+    params.set("accountId", accountId);
+  }
+
+  if (view && view !== "visao-geral") {
+    params.set("view", view);
+  }
+
+  const search = params.toString();
+
+  return search ? `/dashboard?${search}` : "/dashboard";
+}
+
+function buildCategoryRows(
+  items: readonly CategoryBreakdownItem[],
+  previousItems: readonly CategoryBreakdownItem[],
+  categoryMap: Map<string, Category>,
+  type: "income" | "expense",
+  range: DateRange,
+  accountId?: string,
+): CategoryBreakdownRow[] {
+  const previousTotals = new Map(
+    previousItems.map((item) => [item.categoryId, item.totalCents]),
+  );
+
+  return items.map((item) => {
+    const category = item.categoryId
+      ? categoryMap.get(item.categoryId)
+      : undefined;
+    const comparison = comparePeriods(
+      item.totalCents,
+      previousTotals.get(item.categoryId) ?? 0,
+    );
+    const increased = comparison.deltaCents > 0;
+    const favorable = type === "expense" ? !increased : increased;
+    const changeTone: ChangeTone =
+      comparison.changePct === null || comparison.deltaCents === 0
+        ? "neutral"
+        : favorable
+          ? "positive"
+          : "negative";
+
+    return {
+      key: item.categoryId ?? "sem-categoria",
+      name: category?.name ?? "Sem categoria",
+      color: category?.color ?? "#64748b",
+      totalCents: item.totalCents,
+      share: item.share,
+      transactionCount: item.transactionCount,
+      averageCents: item.averageCents,
+      changePct: comparison.changePct,
+      changeTone,
+      href: buildTransactionsHref({
+        from: range.from,
+        to: range.to,
+        accountId,
+        type,
+        categoryId: item.categoryId ?? undefined,
+      }),
+    };
+  });
+}
+
+function DeltaBadge({
+  comparison,
+  favorableWhen,
+}: {
+  comparison: PeriodComparison;
+  favorableWhen: "up" | "down";
+}) {
+  if (comparison.changePct === null) {
+    return (
+      <p className="text-muted-foreground text-xs">
+        Sem base de comparação no período anterior.
+      </p>
+    );
+  }
+
+  const increased = comparison.deltaCents > 0;
+  const favorable =
+    comparison.deltaCents === 0
+      ? null
+      : increased
+        ? favorableWhen === "up"
+        : favorableWhen === "down";
+
+  return (
+    <p
+      className={cn(
+        "flex items-center gap-1 text-xs font-medium tabular-nums",
+        favorable === null
+          ? "text-muted-foreground"
+          : favorable
+            ? "text-emerald-700 dark:text-emerald-400"
+            : "text-destructive",
+      )}
+    >
+      {increased ? (
+        <ArrowUpRight className="size-3" />
+      ) : comparison.deltaCents < 0 ? (
+        <ArrowDownLeft className="size-3" />
+      ) : null}
+      {formatPercent(Math.abs(comparison.changePct))} vs. período anterior
+    </p>
+  );
+}
+
+function KpiCard({
+  label,
+  value,
+  hint,
+  icon,
+  delta,
+  valueClassName,
+}: {
+  label: string;
+  value: string;
+  hint: React.ReactNode;
+  icon: React.ReactNode;
+  delta?: React.ReactNode;
+  valueClassName?: string;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardDescription className="flex items-center gap-2">
+          {icon}
+          {label}
+        </CardDescription>
+        <CardTitle className={cn("text-2xl tabular-nums", valueClassName)}>
+          {value}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="text-muted-foreground space-y-1 pt-0 text-xs">
+        <p>{hint}</p>
+        {delta}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -44,24 +271,50 @@ export default async function DashboardPage({
 }) {
   const user = await requireUser();
   const params = await searchParams;
+  const view = resolveView(firstQueryParam(params.view));
   const rawFilters = {
     from: firstQueryParam(params.from),
     to: firstQueryParam(params.to),
+    accountId: firstQueryParam(params.accountId),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
-  const filters = parsedFilters.success
-    ? parsedFilters.data
-    : ({} as { from?: string; to?: string });
+  const filters = (parsedFilters.success ? parsedFilters.data : {}) as {
+    from?: string;
+    to?: string;
+    accountId?: string;
+  };
 
   const defaultRange = currentMonthRange();
   const from = filters.from ?? (filters.to ? filters.to : defaultRange.from);
   const to = filters.to ?? (filters.from ? filters.from : defaultRange.to);
-  const range = from <= to ? { from, to } : defaultRange;
+  const range: DateRange = from <= to ? { from, to } : defaultRange;
+  const previousRange = previousPeriodRange(range);
 
-  const [categories, periodTransactions] = await Promise.all([
-    listCategories(user.id),
-    listAllTransactions(user.id, range),
-  ]);
+  const accounts = await listAccounts(user.id);
+  const activeAccountId =
+    filters.accountId &&
+    accounts.some((account) => account.id === filters.accountId)
+      ? filters.accountId
+      : undefined;
+  const activeAccount = accounts.find(
+    (account) => account.id === activeAccountId,
+  );
+  const accountNotFound = Boolean(filters.accountId && !activeAccountId);
+
+  const [categories, periodTransactions, previousTransactions] =
+    await Promise.all([
+      listCategories(user.id),
+      listTransactionsForAnalytics(user.id, {
+        from: range.from,
+        to: range.to,
+        accountId: activeAccountId,
+      }),
+      listTransactionsForAnalytics(user.id, {
+        from: previousRange.from,
+        to: previousRange.to,
+        accountId: activeAccountId,
+      }),
+    ]);
 
   const monthCount = monthsInDateRange(range.from, range.to);
   const summary = summarizeTransactions(periodTransactions, {
@@ -69,12 +322,46 @@ export default async function DashboardPage({
     to: range.to,
     months: monthCount,
   });
+  const previousSummary = summarizeTransactions(previousTransactions, {
+    from: previousRange.from,
+    to: previousRange.to,
+    months: monthsInDateRange(previousRange.from, previousRange.to),
+  });
+
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
   );
-  const chartData: ExpenseChartDatum[] = summary.expensesByCategory
+  const categoryNames = new Map(
+    categories.map((category) => [category.id, category.name]),
+  );
+
+  const monthlySeries = buildMonthlySeries(periodTransactions, range);
+  const today = todayInBrazil();
+  const statsRange: DateRange =
+    range.from <= today
+      ? { from: range.from, to: range.to <= today ? range.to : today }
+      : range;
+  const dailySeries = buildDailySeries(periodTransactions, statsRange);
+  const dayCount = dailySeries.length;
+  const expensesByCategory = buildCategoryBreakdown(
+    periodTransactions,
+    "expense",
+  );
+  const incomeByCategory = buildCategoryBreakdown(periodTransactions, "income");
+  const previousExpensesByCategory = buildCategoryBreakdown(
+    previousTransactions,
+    "expense",
+  );
+  const previousIncomeByCategory = buildCategoryBreakdown(
+    previousTransactions,
+    "income",
+  );
+
+  const chartData: ExpenseChartDatum[] = expensesByCategory
     .map((item) => {
-      const category = categoryMap.get(item.categoryId);
+      const category = item.categoryId
+        ? categoryMap.get(item.categoryId)
+        : undefined;
 
       return {
         name: category?.name ?? "Sem categoria",
@@ -84,19 +371,102 @@ export default async function DashboardPage({
     })
     .filter((item) => item.value > 0);
 
-  const rangeLabel = `${formatDateBR(range.from)} a ${formatDateBR(range.to)}`;
-  const monthLabel =
+  const expenseRows = buildCategoryRows(
+    expensesByCategory,
+    previousExpensesByCategory,
+    categoryMap,
+    "expense",
+    range,
+    activeAccountId,
+  );
+  const incomeRows = buildCategoryRows(
+    incomeByCategory,
+    previousIncomeByCategory,
+    categoryMap,
+    "income",
+    range,
+    activeAccountId,
+  );
+
+  const weekdays = buildWeekdayBreakdown(periodTransactions, statsRange);
+  const topExpenses = topTransactions(periodTransactions, {
+    type: "expense",
+    limit: 5,
+  });
+
+  const currentSavingsRate = savingsRate(
+    summary.incomeCents,
+    summary.expenseCents,
+  );
+  const previousSavingsRate = savingsRate(
+    previousSummary.incomeCents,
+    previousSummary.expenseCents,
+  );
+
+  const insights = buildInsights({
+    range,
+    current: summary,
+    previous: previousSummary,
+    expensesByCategory,
+    categoryNames,
+    topExpenses,
+    weekdays,
+    dayCount,
+  });
+
+  const averageDailyExpenseCents =
+    dayCount > 0 ? Math.round(summary.expenseCents / dayCount) : 0;
+  const daysWithoutExpense = dailySeries.filter(
+    (day) => day.expenseCents === 0,
+  ).length;
+  const biggestExpenseDay = dailySeries.reduce(
+    (biggest, day) => (day.expenseCents > biggest.expenseCents ? day : biggest),
+    dailySeries[0] ?? {
+      date: range.from,
+      label: "",
+      incomeCents: 0,
+      expenseCents: 0,
+      balanceCents: 0,
+    },
+  );
+
+  const presets = [
+    { id: "mes-atual", label: "Mês atual", range: defaultRange },
+    { id: "3m", label: "3 meses", range: lastMonthsRange(3) },
+    { id: "6m", label: "6 meses", range: lastMonthsRange(6) },
+    { id: "12m", label: "12 meses", range: lastMonthsRange(12) },
+    { id: "ano", label: "Ano atual", range: yearToDateRange() },
+  ];
+  const activePresetId = presets.find(
+    (preset) =>
+      preset.range.from === range.from && preset.range.to === range.to,
+  )?.id;
+
+  const rangeLabel =
     monthCount === 1
       ? formatMonthYearBR(parseISO(range.from))
-      : `${monthCount} meses`;
+      : `${formatDateBR(range.from)} a ${formatDateBR(range.to)}`;
+  const tabs = DASHBOARD_VIEWS.map((tabView) => ({
+    id: tabView,
+    label: VIEW_LABELS[tabView],
+    href: buildDashboardHref({
+      from: range.from,
+      to: range.to,
+      accountId: activeAccountId,
+      view: tabView,
+    }),
+    active: view === tabView,
+  }));
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description={`Resumo de ${rangeLabel} (${monthCount} ${
+        description={`Análises de ${rangeLabel} (${monthCount} ${
           monthCount === 1 ? "mês" : "meses"
-        }). Médias por mês. Transferências não entram nos totais.`}
+        }). Transferências não entram nos totais.${
+          activeAccount ? ` Conta: ${activeAccount.name}.` : ""
+        }`}
         action={
           <Button render={<Link href="/transactions/new" />}>
             <Plus />
@@ -109,13 +479,37 @@ export default async function DashboardPage({
         <CardHeader>
           <CardTitle>Período</CardTitle>
           <CardDescription>
-            Escolha a janela de datas para o resumo. Por padrão, o mês atual.
+            Escolha um intervalo rápido ou defina datas personalizadas. As
+            comparações usam {formatDateBR(previousRange.from)} a{" "}
+            {formatDateBR(previousRange.to)}.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {presets.map((preset) => (
+              <Button
+                key={preset.id}
+                size="sm"
+                variant={activePresetId === preset.id ? "default" : "outline"}
+                render={
+                  <Link
+                    href={buildDashboardHref({
+                      from: preset.range.from,
+                      to: preset.range.to,
+                      accountId: activeAccountId,
+                      view,
+                    })}
+                  />
+                }
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+
           <form
             method="get"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             <div className="space-y-1">
               <label htmlFor="from" className="text-sm font-medium">
@@ -126,7 +520,7 @@ export default async function DashboardPage({
                 name="from"
                 type="date"
                 defaultValue={range.from}
-                className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
+                className={selectClassName}
               />
             </div>
 
@@ -139,9 +533,32 @@ export default async function DashboardPage({
                 name="to"
                 type="date"
                 defaultValue={range.to}
-                className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
+                className={selectClassName}
               />
             </div>
+
+            <div className="space-y-1">
+              <label htmlFor="accountId" className="text-sm font-medium">
+                Conta
+              </label>
+              <select
+                id="accountId"
+                name="accountId"
+                defaultValue={activeAccountId ?? ""}
+                className={selectClassName}
+              >
+                <option value="">Todas as contas</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {view !== "visao-geral" ? (
+              <input type="hidden" name="view" value={view} />
+            ) : null}
 
             <div className="flex items-end gap-2">
               <Button type="submit" className="flex-1">
@@ -150,97 +567,458 @@ export default async function DashboardPage({
               <Button
                 type="button"
                 variant="outline"
-                render={<Link href="/dashboard" />}
+                render={
+                  <Link
+                    href={buildDashboardHref({
+                      from: defaultRange.from,
+                      to: defaultRange.to,
+                      accountId: activeAccountId,
+                      view,
+                    })}
+                  />
+                }
               >
                 Mês atual
               </Button>
             </div>
           </form>
+
           {parsedFilters.success === false ? (
-            <p className="text-destructive mt-3 text-sm">
+            <p className="text-destructive text-sm" role="alert">
               Filtros inválidos. Ajuste as datas.
+            </p>
+          ) : null}
+
+          {accountNotFound ? (
+            <p className="text-destructive text-sm" role="alert">
+              A conta informada não foi encontrada. O filtro de conta foi
+              ignorado.
             </p>
           ) : null}
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <ArrowDownLeft className="size-4 text-emerald-600" />
-              Receitas (média por mês)
-            </CardDescription>
-            <CardTitle className="text-2xl text-emerald-700 tabular-nums dark:text-emerald-400">
-              {formatCentsBRL(summary.averageIncomeCents)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground pt-0 text-xs">
-            Total no período: {formatCentsBRL(summary.incomeCents)}
-          </CardContent>
-        </Card>
+      <DashboardTabs tabs={tabs} />
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <ArrowUpRight className="text-destructive size-4" />
-              Despesas (média por mês)
-            </CardDescription>
-            <CardTitle className="text-destructive text-2xl tabular-nums">
-              {formatCentsBRL(summary.averageExpenseCents)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground pt-0 text-xs">
-            Total no período: {formatCentsBRL(summary.expenseCents)}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <Wallet className="size-4" />
-              Saldo (média por mês)
-            </CardDescription>
-            <CardTitle
-              className={`text-2xl tabular-nums ${
-                summary.averageBalanceCents < 0 ? "text-destructive" : ""
-              }`}
-            >
-              {formatCentsBRL(summary.averageBalanceCents)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground pt-0 text-xs">
-            Total no período: {formatCentsBRL(summary.balanceCents)}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Despesas por categoria</CardTitle>
-          <CardDescription>
-            {monthLabel} · {summary.transactionCount} lançamento
-            {summary.transactionCount === 1 ? "" : "s"} de receita ou despesa
-            {monthCount > 1 ? " (totais do período)" : ""}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {chartData.length === 0 ? (
-            <EmptyState
-              title="Sem despesas neste período"
-              description="Quando você registrar despesas, a distribuição por categoria aparece aqui."
-              action={
-                <Button render={<Link href="/transactions/new" />}>
-                  <Plus />
-                  Registrar despesa
-                </Button>
+      {view === "visao-geral" ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard
+              label="Receitas"
+              value={formatCentsBRL(summary.incomeCents)}
+              hint={`Média de ${formatCentsBRL(
+                summary.averageIncomeCents,
+              )} por mês.`}
+              icon={<ArrowDownLeft className="size-4 text-emerald-600" />}
+              valueClassName="text-emerald-700 dark:text-emerald-400"
+              delta={
+                <DeltaBadge
+                  comparison={comparePeriods(
+                    summary.incomeCents,
+                    previousSummary.incomeCents,
+                  )}
+                  favorableWhen="up"
+                />
               }
             />
-          ) : (
-            <ExpenseChart data={chartData} />
-          )}
-        </CardContent>
-      </Card>
+
+            <KpiCard
+              label="Despesas"
+              value={formatCentsBRL(summary.expenseCents)}
+              hint={`Média de ${formatCentsBRL(
+                summary.averageExpenseCents,
+              )} por mês.`}
+              icon={<ArrowUpRight className="text-destructive size-4" />}
+              valueClassName="text-destructive"
+              delta={
+                <DeltaBadge
+                  comparison={comparePeriods(
+                    summary.expenseCents,
+                    previousSummary.expenseCents,
+                  )}
+                  favorableWhen="down"
+                />
+              }
+            />
+
+            <KpiCard
+              label="Resultado"
+              value={formatCentsBRL(summary.balanceCents)}
+              hint={`Média de ${formatCentsBRL(
+                summary.averageBalanceCents,
+              )} por mês.`}
+              icon={<Wallet className="size-4" />}
+              valueClassName={
+                summary.balanceCents < 0 ? "text-destructive" : ""
+              }
+              delta={
+                <DeltaBadge
+                  comparison={comparePeriods(
+                    summary.balanceCents,
+                    previousSummary.balanceCents,
+                  )}
+                  favorableWhen="up"
+                />
+              }
+            />
+
+            <KpiCard
+              label="Taxa de poupança"
+              value={
+                currentSavingsRate === null
+                  ? "—"
+                  : formatPercent(currentSavingsRate)
+              }
+              hint={
+                previousSavingsRate === null
+                  ? "Sem receitas no período anterior para comparar."
+                  : `No período anterior: ${formatPercent(
+                      previousSavingsRate,
+                    )}.`
+              }
+              icon={<PiggyBank className="size-4" />}
+              valueClassName={
+                currentSavingsRate !== null && currentSavingsRate < 0
+                  ? "text-destructive"
+                  : ""
+              }
+            />
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Evolução do período</CardTitle>
+              <CardDescription>
+                Receitas, despesas e resultado por mês.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {summary.transactionCount === 0 ? (
+                <EmptyState
+                  title="Sem movimentações neste período"
+                  description="Registre receitas e despesas para acompanhar a evolução mês a mês."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Novo lançamento
+                    </Button>
+                  }
+                />
+              ) : (
+                <CashFlowChart data={monthlySeries} />
+              )}
+            </CardContent>
+          </Card>
+
+          {insights.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Insights do período</CardTitle>
+                <CardDescription>
+                  Leituras automáticas a partir dos lançamentos. Use os links
+                  para conferir os números na lista.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <InsightList insights={insights} />
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Despesas por categoria</CardTitle>
+              <CardDescription>
+                {summary.transactionCount} lançamento
+                {summary.transactionCount === 1 ? "" : "s"} de receita ou
+                despesa no período. Transferências ficam de fora.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {chartData.length === 0 ? (
+                <EmptyState
+                  title="Sem despesas neste período"
+                  description="Quando você registrar despesas, a distribuição por categoria aparece aqui."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar despesa
+                    </Button>
+                  }
+                />
+              ) : (
+                <ExpenseChart data={chartData} />
+              )}
+
+              <div className="mt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  render={
+                    <Link
+                      href={buildDashboardHref({
+                        from: range.from,
+                        to: range.to,
+                        accountId: activeAccountId,
+                        view: "categorias",
+                      })}
+                    />
+                  }
+                >
+                  Ver análise por categoria
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+
+      {view === "categorias" ? (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>Despesas por categoria</CardTitle>
+              <CardDescription>
+                {formatCentsBRL(summary.expenseCents)} no período · comparado
+                com {formatDateBR(previousRange.from)} a{" "}
+                {formatDateBR(previousRange.to)}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {expenseRows.length === 0 ? (
+                <EmptyState
+                  title="Sem despesas neste período"
+                  description="Quando você registrar despesas, o detalhamento por categoria aparece aqui."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar despesa
+                    </Button>
+                  }
+                />
+              ) : (
+                <CategoryBreakdownTable rows={expenseRows} />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Receitas por categoria</CardTitle>
+              <CardDescription>
+                {formatCentsBRL(summary.incomeCents)} no período · comparado com{" "}
+                {formatDateBR(previousRange.from)} a{" "}
+                {formatDateBR(previousRange.to)}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {incomeRows.length === 0 ? (
+                <EmptyState
+                  title="Sem receitas neste período"
+                  description="Quando você registrar receitas, o detalhamento por categoria aparece aqui."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar receita
+                    </Button>
+                  }
+                />
+              ) : (
+                <CategoryBreakdownTable rows={incomeRows} />
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+
+      {view === "padroes" ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <KpiCard
+              label="Gasto médio por dia"
+              value={formatCentsBRL(averageDailyExpenseCents)}
+              hint={`${summary.expenseCents > 0 ? "Despesas" : "Sem despesas"} divididas por ${dayCount} dia${
+                dayCount === 1 ? "" : "s"
+              }.`}
+              icon={<CalendarDays className="size-4" />}
+            />
+
+            <KpiCard
+              label="Dias sem gasto"
+              value={`${daysWithoutExpense}`}
+              hint={`De ${dayCount} dia${dayCount === 1 ? "" : "s"} no período.`}
+              icon={<Receipt className="size-4" />}
+            />
+
+            <KpiCard
+              label="Maior dia de gasto"
+              value={formatCentsBRL(biggestExpenseDay.expenseCents)}
+              hint={
+                biggestExpenseDay.expenseCents > 0
+                  ? formatDateBR(biggestExpenseDay.date)
+                  : "Nenhuma despesa no período."
+              }
+              icon={<ArrowUpRight className="text-destructive size-4" />}
+              valueClassName="text-destructive"
+            />
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Gastos por dia</CardTitle>
+              <CardDescription>
+                {dayCount <= 62
+                  ? "Despesas diárias no período."
+                  : "Períodos longos ficam mais legíveis na evolução mensal."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {summary.expenseCents === 0 ? (
+                <EmptyState
+                  title="Sem despesas neste período"
+                  description="Registre despesas para ver o comportamento diário."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar despesa
+                    </Button>
+                  }
+                />
+              ) : dayCount <= 62 ? (
+                <DailyExpenseChart data={dailySeries} />
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  Este período tem {dayCount} dias. Volte à visão geral para ver
+                  a evolução mês a mês.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Gasto por dia da semana</CardTitle>
+              <CardDescription>
+                Média gasta por ocorrência de cada dia da semana no período.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {summary.expenseCents === 0 ? (
+                <EmptyState
+                  title="Sem despesas neste período"
+                  description="Registre despesas para comparar os dias da semana."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar despesa
+                    </Button>
+                  }
+                />
+              ) : (
+                <WeekdayChart data={weekdays} />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Maiores despesas</CardTitle>
+              <CardDescription>
+                Os cinco maiores lançamentos de despesa no período.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {topExpenses.length === 0 ? (
+                <EmptyState
+                  title="Sem despesas neste período"
+                  description="Quando você registrar despesas, as maiores aparecem aqui."
+                  action={
+                    <Button render={<Link href="/transactions/new" />}>
+                      <Plus />
+                      Registrar despesa
+                    </Button>
+                  }
+                />
+              ) : (
+                <>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Descrição</TableHead>
+                        <TableHead>Categoria</TableHead>
+                        <TableHead className="text-right">Valor</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {topExpenses.map((expense) => {
+                        const category = expense.categoryId
+                          ? categoryMap.get(expense.categoryId)
+                          : undefined;
+
+                        return (
+                          <TableRow key={expense.id}>
+                            <TableCell className="tabular-nums">
+                              {formatDateBR(expense.date)}
+                            </TableCell>
+                            <TableCell>
+                              <Link
+                                href={`/transactions/${expense.id}/edit`}
+                                className="font-medium hover:underline"
+                              >
+                                {expense.description}
+                              </Link>
+                            </TableCell>
+                            <TableCell>
+                              {category ? (
+                                <span className="flex items-center gap-2">
+                                  <span
+                                    className="size-2.5 rounded-full"
+                                    style={{
+                                      backgroundColor: category.color,
+                                    }}
+                                  />
+                                  {category.name}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-destructive text-right font-medium tabular-nums">
+                              {formatCentsBRL(expense.amountCents)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+
+                  <div className="mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      render={
+                        <Link
+                          href={buildTransactionsHref({
+                            from: range.from,
+                            to: range.to,
+                            accountId: activeAccountId,
+                            type: "expense",
+                            sortBy: "amount",
+                            sortDir: "desc",
+                          })}
+                        />
+                      }
+                    >
+                      Ver todas as despesas por valor
+                    </Button>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
 
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" render={<Link href="/transactions" />}>
