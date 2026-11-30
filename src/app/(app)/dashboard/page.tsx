@@ -389,6 +389,20 @@ export default async function DashboardPage({
   ].reduce((total, value) => total + value, 0);
   const accumulatedVariationCents =
     accumulatedBalanceTotalCents - accumulatedBeforeTotalCents;
+
+  // Evolução do saldo acumulado ao longo do período (eixo secundário).
+  const cashFlowWithAccumulated = monthlySeries.reduce<
+    Array<(typeof monthlySeries)[number] & { accumulatedCents: number }>
+  >((accumulator, point) => {
+    const previous =
+      accumulator.length > 0
+        ? accumulator[accumulator.length - 1].accumulatedCents
+        : accumulatedBeforeTotalCents;
+    return accumulator.concat({
+      ...point,
+      accumulatedCents: previous + point.balanceCents,
+    });
+  }, []);
   const statsRange: DateRange =
     range.from <= today
       ? { from: range.from, to: range.to <= today ? range.to : today }
@@ -757,7 +771,7 @@ export default async function DashboardPage({
                   }
                 />
               ) : (
-                <CashFlowChart data={monthlySeries} />
+                <CashFlowChart data={cashFlowWithAccumulated} />
               )}
             </CardContent>
           </Card>

@@ -18,6 +18,7 @@ export type CashFlowPoint = {
   incomeCents: number;
   expenseCents: number;
   balanceCents: number;
+  accumulatedCents: number;
 };
 
 const compactBRL = new Intl.NumberFormat("pt-BR", {
@@ -51,6 +52,10 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
           <span className="size-2.5 rounded-full bg-blue-600" />
           Resultado
         </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-violet-600" />
+          Saldo acumulado
+        </span>
       </div>
 
       <div className="h-[calc(100%-1.75rem)]">
@@ -72,6 +77,16 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
               tick={{ fill: "currentColor", fontSize: 12 }}
             />
             <YAxis
+              yAxisId="left"
+              width={72}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "currentColor", fontSize: 12 }}
+              tickFormatter={(value) => compactBRL.format(Number(value) / 100)}
+            />
+            <YAxis
+              yAxisId="right"
+              orientation="right"
               width={72}
               tickLine={false}
               axisLine={false}
@@ -93,6 +108,7 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
               fill="#059669"
               radius={[4, 4, 0, 0]}
               maxBarSize={48}
+              yAxisId="left"
             />
             <Bar
               dataKey="expenseCents"
@@ -100,6 +116,7 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
               fill="#dc2626"
               radius={[4, 4, 0, 0]}
               maxBarSize={48}
+              yAxisId="left"
             />
             <Line
               type="monotone"
@@ -108,6 +125,16 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
               stroke="#2563eb"
               strokeWidth={2}
               dot={false}
+              yAxisId="left"
+            />
+            <Line
+              type="monotone"
+              dataKey="accumulatedCents"
+              name="Saldo acumulado"
+              stroke="#7c3aed"
+              strokeWidth={2}
+              dot={false}
+              yAxisId="right"
             />
           </ComposedChart>
         </ResponsiveContainer>
