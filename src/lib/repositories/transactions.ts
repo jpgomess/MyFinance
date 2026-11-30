@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AnalyticsTransaction } from "@/lib/domain/analytics";
 import type { ImportRowType } from "@/lib/domain/import";
 import type {
   Account,
@@ -135,6 +136,70 @@ export async function listAllTransactions(
   return rows.map(mapTransaction);
 }
 
+/**
+ * Leitura enxuta para as análises do dashboard: apenas as colunas necessárias,
+ * paginadas em blocos de 1.000. Transferências são retornadas (para que a
+ * página possa ignorá-las explicitamente), mas nunca entram nos totais.
+ */
+export async function listTransactionsForAnalytics(
+  userId: string,
+  filters: { from?: string; to?: string; accountId?: string } = {},
+): Promise<AnalyticsTransaction[]> {
+  const supabase = await createSupabaseServerClient();
+  const pageSize = 1000;
+  const rows: AnalyticsTransaction[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    let pageQuery = supabase
+      .from("transactions")
+      .select("id,date,type,amount_cents,category_id,account_id,description")
+      .eq("user_id", userId)
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (filters.from) {
+      pageQuery = pageQuery.gte("date", filters.from);
+    }
+
+    if (filters.to) {
+      pageQuery = pageQuery.lte("date", filters.to);
+    }
+
+    if (filters.accountId) {
+      pageQuery = pageQuery.eq("account_id", filters.accountId);
+    }
+
+    const { data, error } = await pageQuery;
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data || data.length === 0) {
+      break;
+    }
+
+    rows.push(
+      ...data.map((row) => ({
+        id: row.id,
+        date: row.date,
+        type: row.type as TransactionType,
+        amountCents: row.amount_cents,
+        categoryId: row.category_id,
+        accountId: row.account_id,
+        description: row.description,
+      })),
+    );
+
+    if (data.length < pageSize) {
+      break;
+    }
+  }
+
+  return rows;
+}
+
 export async function listTransactions(
   userId: string,
   filters: TransactionFilters = {},
@@ -211,13 +276,9 @@ export async function listTransactions(
 
     enriched.sort((a, b) => {
       const left =
-        sortBy === "account"
-          ? a.account.name
-          : (a.category?.name ?? "");
+        sortBy === "account" ? a.account.name : (a.category?.name ?? "");
       const right =
-        sortBy === "account"
-          ? b.account.name
-          : (b.category?.name ?? "");
+        sortBy === "account" ? b.account.name : (b.category?.name ?? "");
       const cmp = left.localeCompare(right, "pt-BR", { sensitivity: "base" });
       return ascending ? cmp : -cmp;
     });

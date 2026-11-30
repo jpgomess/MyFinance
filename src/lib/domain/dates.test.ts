@@ -4,7 +4,9 @@ import {
   currentMonthRange,
   formatDateBR,
   isValidISODate,
+  lastMonthsRange,
   todayInBrazil,
+  yearToDateRange,
 } from "./dates";
 
 describe("datas", () => {
@@ -27,6 +29,20 @@ describe("datas", () => {
   it("calcula o intervalo do mês atual", () => {
     expect(currentMonthRange(new Date("2026-11-26T15:00:00Z"))).toEqual({
       from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("calcula os últimos N meses incluindo o mês atual", () => {
+    expect(lastMonthsRange(3, new Date("2026-11-26T15:00:00Z"))).toEqual({
+      from: "2026-09-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("calcula o ano corrente até o fim do mês atual", () => {
+    expect(yearToDateRange(new Date("2026-11-26T15:00:00Z"))).toEqual({
+      from: "2026-01-01",
       to: "2026-11-30",
     });
   });

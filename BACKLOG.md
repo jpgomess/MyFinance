@@ -27,6 +27,10 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-11-28 | Deduplicação por `(user_id, account_id, external_id)`                       | Evita reimportar a mesma transação; lançamentos manuais permanecem com `external_id` nulo.                                           |
 | 2026-11-28 | Importação por conta, com revisão antes de gravar                           | Na revisão o usuário preenche apenas a categoria (ou ignora linhas); data/valor/descrição vêm do extrato.                            |
 | 2026-11-28 | MVP importa débitos e créditos; transferências ficam fora                   | Transferências no extrato serão tratadas em uma etapa posterior.                                                                     |
+| 2026-11-29 | Dashboard em abas (`Visão geral`, `Categorias`, `Padrões`) via URL          | Mantém cada análise focada, preserva período/conta e permite link direto para uma seção.                                             |
+| 2026-11-29 | Comparação com mês-calendário anterior para meses inteiros                  | Intuitivo no caso comum; intervalos personalizados usam janela de mesma duração para comparação justa.                               |
+| 2026-11-29 | Insights determinísticos com limiares explícitos                            | Interpretação sem caixa-preta: mesmas regras para todos e link para conferir os lançamentos que sustentam o texto.                   |
+| 2026-11-29 | Leitura enxuta `listTransactionsForAnalytics`                               | Reduz o payload das análises e mantém a listagem completa separada do dashboard.                                                     |
 
 ## Status da sessão (2026-11-27)
 
@@ -82,6 +86,25 @@ Melhorias de UX na importação e navegação (branch `feat/import-review-bulk-s
 - [x] Botões do dashboard voltam a levar para `/transactions/new`.
 
 Pipeline verde: format, lint, typecheck, 76 testes, build.
+
+## Status da sessão (2026-11-29) — Análises do dashboard
+
+Dashboard reorganizado em três abas, com comparação ao período anterior,
+detalhamento por categoria, padrões de gasto e insights determinísticos. Sem
+migration: tudo é calculado a partir dos lançamentos existentes.
+
+- [x] Presets de período (mês atual, 3, 6, 12 meses e ano) e filtro por conta.
+- [x] Cards com total, média por mês e variação vs. período anterior.
+- [x] Taxa de poupança e resultado do período.
+- [x] Card "Saldo acumulado" (total das contas) com variação no período.
+- [x] Evolução mensal e série diária para períodos de até 62 dias.
+- [x] Análise por categoria com participação, ticket médio, nº de lançamentos e variação.
+- [x] Receitas e despesas analisadas separadamente.
+- [x] Padrões: gasto médio diário, dias sem gasto, maior dia e dia da semana.
+- [x] Maiores despesas com link para o lançamento.
+- [x] Insights de concentração, variação, poupança, maior despesa e dia da semana.
+- [x] Drill-down de números para `/transactions` com filtros equivalentes.
+- [x] Funções puras em `lib/domain/analytics.ts` com testes.
 
 ## Fundação
 
@@ -251,6 +274,23 @@ Pipeline verde: format, lint, typecheck, 76 testes, build.
 - [x] Gráfico de despesas por categoria (Recharts), com estado vazio.
 - [x] Dados calculados por funções puras testadas.
 - **Aceite:** valores do mês atual conferem; transferências não entram; gráfico lista categorias com despesa.
+
+### H2. Análises comparativas do período
+
+- [x] Presets de período (mês atual, 3, 6, 12 meses e ano) e filtro por conta.
+- [x] Cards com total, média por mês e variação vs. período anterior.
+- [x] Taxa de poupança e resultado do período.
+- [x] Card "Saldo acumulado" (total das contas) com variação no período.
+- [x] Evolução mensal (receitas, despesas e resultado) e série diária em períodos curtos.
+- [x] Análise por categoria com participação, ticket médio, nº de lançamentos e variação.
+- [x] Receitas e despesas analisadas separadamente.
+- [x] Padrões: gasto médio diário, dias sem gasto, maior dia e dia da semana.
+- [x] Maiores despesas com link para o lançamento.
+- [x] Insights automáticos de concentração, variação, poupança, maior despesa e dia da semana.
+- [x] Drill-down de números para `/transactions` com filtros equivalentes.
+- [x] Funções puras em `lib/domain/analytics.ts` com testes.
+- **Aceite:** números conferem com a lista filtrada; transferências ficam fora; pipeline verde.
+- **Pendente:** detecção de recorrências/assinaturas (saldo acumulado implementado).
 
 ## Qualidade e entrega
 

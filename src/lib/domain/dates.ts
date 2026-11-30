@@ -1,4 +1,12 @@
-import { endOfMonth, format, parseISO, startOfMonth, isValid } from "date-fns";
+import {
+  endOfMonth,
+  format,
+  isValid,
+  parseISO,
+  startOfMonth,
+  startOfYear,
+  subMonths,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const BRAZIL_TIME_ZONE = "America/Sao_Paulo";
@@ -57,6 +65,33 @@ export function currentMonthRange(now: Date = new Date()): DateRange {
 
   return {
     from: toISODate(startOfMonth(today)),
+    to: toISODate(endOfMonth(today)),
+  };
+}
+
+/**
+ * Intervalo dos últimos `months` meses-calendário, incluindo o mês atual.
+ * `lastMonthsRange(3)` em 26/11/2026 devolve 01/09/2026 a 30/11/2026.
+ */
+export function lastMonthsRange(
+  months: number,
+  now: Date = new Date(),
+): DateRange {
+  const today = parseISO(todayInBrazil(now));
+  const safeMonths = months > 0 ? months : 1;
+
+  return {
+    from: toISODate(startOfMonth(subMonths(today, safeMonths - 1))),
+    to: toISODate(endOfMonth(today)),
+  };
+}
+
+/** Do primeiro dia do ano até o fim do mês atual (ano corrente). */
+export function yearToDateRange(now: Date = new Date()): DateRange {
+  const today = parseISO(todayInBrazil(now));
+
+  return {
+    from: toISODate(startOfYear(today)),
     to: toISODate(endOfMonth(today)),
   };
 }

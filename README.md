@@ -1,8 +1,9 @@
 # MyFinance
 
 Aplicativo web de finanças pessoais para o Brasil. Registra receitas, despesas e
-transferências, organiza lançamentos por categoria e conta, e mostra um resumo do
-mês atual com gráfico de despesas por categoria.
+transferências, organiza lançamentos por categoria e conta, e oferece um dashboard
+com análises comparativas do período: evolução mensal, variação por categoria,
+padrões de gasto e insights automáticos.
 
 > **Escopo atual:** autenticação por e-mail/senha, CRUD de contas, categorias e
 > lançamentos, filtros, dashboard do mês e importação de extratos OFX (receitas
@@ -148,7 +149,7 @@ categorias padrão (via trigger no banco).
     │   │   └── register/
     │   ├── (app)/              # Área privada
     │   │   ├── layout.tsx      # Exige sessão, shell e logout
-    │   │   ├── dashboard/
+    │   │   ├── dashboard/      # Análises do período, por abas
     │   │   ├── accounts/
     │   │   ├── categories/
     │   │   └── transactions/
@@ -158,7 +159,13 @@ categorias padrão (via trigger no banco).
     ├── components/
     │   ├── ui/                 # Componentes shadcn/ui
     │   ├── app-nav.tsx
-    │   ├── expense-chart.tsx   # Recharts (Client Component)
+    │   ├── cash-flow-chart.tsx # Evolução mensal (Recharts)
+    │   ├── category-breakdown-table.tsx
+    │   ├── daily-expense-chart.tsx
+    │   ├── dashboard-tabs.tsx
+    │   ├── expense-chart.tsx   # Pizza de despesas (Recharts)
+    │   ├── insight-list.tsx
+    │   ├── weekday-chart.tsx
     │   └── ...
     └── lib/
         ├── domain/             # Regras puras + testes (sem React/Supabase)
@@ -166,11 +173,14 @@ categorias padrão (via trigger no banco).
         │   ├── dates.ts
         │   ├── balances.ts
         │   ├── summaries.ts
+        │   ├── analytics.ts    # Séries, categorias, comparações e insights
         │   ├── transaction-rules.ts
         │   └── *.test.ts
         ├── repositories/       # Acesso ao banco (server-only)
         ├── validation/         # Schemas Zod de entrada
         ├── supabase/           # Clientes, tipos do banco e sessão
+        ├── links.ts            # URLs de drill-down para /transactions
+        ├── format.ts           # Percentuais em pt-BR
         ├── auth.ts             # getCurrentUser / requireUser
         ├── action-state.ts     # Estado padrão de Server Actions
         └── utils.ts
@@ -241,10 +251,19 @@ npm run build
 ```
 
 Os testes cobrem conversão de moeda, datas, saldo com transferências, agregações
-do dashboard, regras de transferência, parser OFX (SGML 1.x e XML 2.x,
-Windows-1252/UTF-8) e validação do payload de importação. A lista de
-lançamentos mostra os 200 mais recentes; saldos e dashboard paginam todas as
-linhas do período em blocos de 1.000.
+do dashboard, séries mensais/diárias, comparação entre períodos, análise por
+categoria e dia da semana, insights, regras de transferência, parser OFX
+(SGML 1.x e XML 2.x, Windows-1252/UTF-8) e validação do payload de importação.
+A lista de lançamentos mostra os 200 mais recentes; saldos e dashboard paginam
+todas as linhas do período em blocos de 1.000, com uma projeção enxuta para as
+análises.
+
+O dashboard tem três abas (`Visão geral`, `Categorias` e `Padrões`) controladas
+pela URL. Presets de período e filtro de conta preservam a aba; todo número
+relevante leva à lista de lançamentos já filtrada. As comparações usam o
+mês-calendário anterior para intervalos de meses inteiros e uma janela de mesma
+duração nos demais casos. O card de saldo acumulado mostra o total das contas
+hoje e a variação no período.
 
 ## Preparado para a próxima fase
 
@@ -254,6 +273,10 @@ linhas do período em blocos de 1.000.
   próximos passos naturais.
 - `transactions.source` e `transactions.external_id` sustentam deduplicação
   idempotente.
+- Detecção heurística de gastos recorrentes/assinaturas é extensão natural
+  das análises atuais.
+- Se o volume de lançamentos crescer, as agregações podem migrar para uma RPC
+  no Postgres sem mudar as funções puras de `lib/domain`.
 
 ## Decisões
 

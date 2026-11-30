@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Pencil, X } from "lucide-react";
@@ -30,11 +30,6 @@ export function EditTransactionModalButton({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   function close() {
     setOpen(false);
@@ -58,7 +53,7 @@ export function EditTransactionModalButton({
         <span className="sr-only">Editar</span>
       </Button>
 
-      {open && mounted
+      {open
         ? createPortal(
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
