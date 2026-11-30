@@ -262,7 +262,8 @@ O dashboard tem três abas (`Visão geral`, `Categorias` e `Padrões`) controlad
 pela URL. Presets de período e filtro de conta preservam a aba; todo número
 relevante leva à lista de lançamentos já filtrada. As comparações usam o
 mês-calendário anterior para intervalos de meses inteiros e uma janela de mesma
-duração nos demais casos.
+duração nos demais casos. O card de saldo acumulado mostra o total das contas
+hoje e a variação no período.
 
 ## Preparado para a próxima fase
 
@@ -272,8 +273,8 @@ duração nos demais casos.
   próximos passos naturais.
 - `transactions.source` e `transactions.external_id` sustentam deduplicação
   idempotente.
-- Detecção heurística de gastos recorrentes/assinaturas e saldo acumulado no
-  dashboard são extensões naturais das análises atuais.
+- Detecção heurística de gastos recorrentes/assinaturas é extensão natural
+  das análises atuais.
 - Se o volume de lançamentos crescer, as agregações podem migrar para uma RPC
   no Postgres sem mudar as funções puras de `lib/domain`.
 

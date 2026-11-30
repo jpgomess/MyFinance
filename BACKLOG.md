@@ -96,6 +96,7 @@ migration: tudo é calculado a partir dos lançamentos existentes.
 - [x] Presets de período (mês atual, 3, 6, 12 meses e ano) e filtro por conta.
 - [x] Cards com total, média por mês e variação vs. período anterior.
 - [x] Taxa de poupança e resultado do período.
+- [x] Card "Saldo acumulado" (total das contas) com variação no período.
 - [x] Evolução mensal e série diária para períodos de até 62 dias.
 - [x] Análise por categoria com participação, ticket médio, nº de lançamentos e variação.
 - [x] Receitas e despesas analisadas separadamente.
@@ -279,6 +280,7 @@ migration: tudo é calculado a partir dos lançamentos existentes.
 - [x] Presets de período (mês atual, 3, 6, 12 meses e ano) e filtro por conta.
 - [x] Cards com total, média por mês e variação vs. período anterior.
 - [x] Taxa de poupança e resultado do período.
+- [x] Card "Saldo acumulado" (total das contas) com variação no período.
 - [x] Evolução mensal (receitas, despesas e resultado) e série diária em períodos curtos.
 - [x] Análise por categoria com participação, ticket médio, nº de lançamentos e variação.
 - [x] Receitas e despesas analisadas separadamente.
@@ -288,7 +290,7 @@ migration: tudo é calculado a partir dos lançamentos existentes.
 - [x] Drill-down de números para `/transactions` com filtros equivalentes.
 - [x] Funções puras em `lib/domain/analytics.ts` com testes.
 - **Aceite:** números conferem com a lista filtrada; transferências ficam fora; pipeline verde.
-- **Pendente:** detecção de recorrências/assinaturas e saldo acumulado no dashboard.
+- **Pendente:** detecção de recorrências/assinaturas (saldo acumulado implementado).
 
 ## Qualidade e entrega
 

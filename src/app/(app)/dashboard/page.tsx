@@ -5,6 +5,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CalendarDays,
+  Landmark,
   PiggyBank,
   Plus,
   Receipt,
@@ -43,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { WeekdayChart } from "@/components/weekday-chart";
+import { calculateAccountBalances } from "@/lib/domain/balances";
 import { requireUser } from "@/lib/auth";
 import {
   buildCategoryBreakdown,
@@ -74,7 +76,10 @@ import { formatPercent } from "@/lib/format";
 import { buildTransactionsHref } from "@/lib/links";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
-import { listTransactionsForAnalytics } from "@/lib/repositories/transactions";
+import {
+  listAllTransactions,
+  listTransactionsForAnalytics,
+} from "@/lib/repositories/transactions";
 import {
   firstQueryParam,
   transactionFilterSchema,
@@ -318,20 +323,25 @@ export default async function DashboardPage({
   );
   const accountNotFound = Boolean(filters.accountId && !activeAccountId);
 
-  const [categories, periodTransactions, previousTransactions] =
-    await Promise.all([
-      listCategories(user.id),
-      listTransactionsForAnalytics(user.id, {
-        from: range.from,
-        to: range.to,
-        accountId: activeAccountId,
-      }),
-      listTransactionsForAnalytics(user.id, {
-        from: previousRange.from,
-        to: previousRange.to,
-        accountId: activeAccountId,
-      }),
-    ]);
+  const [
+    categories,
+    periodTransactions,
+    previousTransactions,
+    allTransactions,
+  ] = await Promise.all([
+    listCategories(user.id),
+    listTransactionsForAnalytics(user.id, {
+      from: range.from,
+      to: range.to,
+      accountId: activeAccountId,
+    }),
+    listTransactionsForAnalytics(user.id, {
+      from: previousRange.from,
+      to: previousRange.to,
+      accountId: activeAccountId,
+    }),
+    listAllTransactions(user.id),
+  ]);
 
   const monthCount = monthsInDateRange(range.from, range.to);
   const summary = summarizeTransactions(periodTransactions, {
@@ -354,6 +364,31 @@ export default async function DashboardPage({
 
   const monthlySeries = buildMonthlySeries(periodTransactions, range);
   const today = todayInBrazil();
+  const relevantAccounts = activeAccountId
+    ? accounts.filter((account) => account.id === activeAccountId)
+    : accounts;
+  const transactionsUpToToday = allTransactions.filter(
+    (transaction) => transaction.date <= today,
+  );
+  const transactionsBeforePeriod = allTransactions.filter(
+    (transaction) => transaction.date < range.from && transaction.date <= today,
+  );
+  const accumulatedBalanceCents = calculateAccountBalances(
+    relevantAccounts,
+    transactionsUpToToday,
+  );
+  const accumulatedBalanceTotalCents = [
+    ...accumulatedBalanceCents.values(),
+  ].reduce((total, value) => total + value, 0);
+  const accumulatedBeforeCents = calculateAccountBalances(
+    relevantAccounts,
+    transactionsBeforePeriod,
+  );
+  const accumulatedBeforeTotalCents = [
+    ...accumulatedBeforeCents.values(),
+  ].reduce((total, value) => total + value, 0);
+  const accumulatedVariationCents =
+    accumulatedBalanceTotalCents - accumulatedBeforeTotalCents;
   const statsRange: DateRange =
     range.from <= today
       ? { from: range.from, to: range.to <= today ? range.to : today }
@@ -607,7 +642,7 @@ export default async function DashboardPage({
 
       {view === "visao-geral" ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <KpiCard
               label="Receitas"
               value={formatCentsBRL(summary.incomeCents)}
@@ -680,6 +715,24 @@ export default async function DashboardPage({
                 currentSavingsRate !== null && currentSavingsRate < 0
                   ? "text-destructive"
                   : ""
+              }
+            />
+
+            <KpiCard
+              label="Saldo acumulado"
+              value={formatCentsBRL(accumulatedBalanceTotalCents)}
+              hint={
+                accumulatedVariationCents === 0
+                  ? range.to > today
+                    ? "Sem variação até hoje."
+                    : "Sem variação no período."
+                  : `${accumulatedVariationCents > 0 ? "+" : "−"}${formatCentsBRL(
+                      Math.abs(accumulatedVariationCents),
+                    )} no período${range.to > today ? " (até hoje)" : ""}.`
+              }
+              icon={<Landmark className="size-4" />}
+              valueClassName={
+                accumulatedBalanceTotalCents < 0 ? "text-destructive" : ""
               }
             />
           </div>
