@@ -209,6 +209,22 @@ function DeltaBadge({
         ? favorableWhen === "up"
         : favorableWhen === "down";
 
+  if (comparison.deltaCents === 0) {
+    return (
+      <p className="text-muted-foreground text-xs">
+        Sem variação vs. anterior.
+      </p>
+    );
+  }
+
+  const signedDelta = `${
+    comparison.deltaCents > 0 ? "+" : "−"
+  }${formatCentsBRL(Math.abs(comparison.deltaCents))}`;
+  const changeLabel =
+    Math.abs(comparison.changePct) <= 2
+      ? `${formatPercent(Math.abs(comparison.changePct))} (${signedDelta})`
+      : signedDelta;
+
   return (
     <p
       className={cn(
@@ -222,10 +238,10 @@ function DeltaBadge({
     >
       {increased ? (
         <ArrowUpRight className="size-3" />
-      ) : comparison.deltaCents < 0 ? (
+      ) : (
         <ArrowDownLeft className="size-3" />
-      ) : null}
-      {formatPercent(Math.abs(comparison.changePct))} vs. período anterior
+      )}
+      {changeLabel} vs. anterior
     </p>
   );
 }
@@ -446,6 +462,10 @@ export default async function DashboardPage({
     monthCount === 1
       ? formatMonthYearBR(parseISO(range.from))
       : `${formatDateBR(range.from)} a ${formatDateBR(range.to)}`;
+  const periodHint = (averageCents: number) =>
+    monthCount === 1
+      ? "Total do mês."
+      : `Média de ${formatCentsBRL(averageCents)} por mês.`;
   const tabs = DASHBOARD_VIEWS.map((tabView) => ({
     id: tabView,
     label: VIEW_LABELS[tabView],
@@ -462,9 +482,9 @@ export default async function DashboardPage({
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description={`Análises de ${rangeLabel} (${monthCount} ${
-          monthCount === 1 ? "mês" : "meses"
-        }). Transferências não entram nos totais.${
+        description={`Análises de ${rangeLabel}${
+          monthCount === 1 ? "" : ` (${monthCount} meses)`
+        }. Transferências não entram nos totais.${
           activeAccount ? ` Conta: ${activeAccount.name}.` : ""
         }`}
         action={
@@ -560,25 +580,9 @@ export default async function DashboardPage({
               <input type="hidden" name="view" value={view} />
             ) : null}
 
-            <div className="flex items-end gap-2">
-              <Button type="submit" className="flex-1">
+            <div className="flex items-end">
+              <Button type="submit" className="w-full">
                 Aplicar
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                render={
-                  <Link
-                    href={buildDashboardHref({
-                      from: defaultRange.from,
-                      to: defaultRange.to,
-                      accountId: activeAccountId,
-                      view,
-                    })}
-                  />
-                }
-              >
-                Mês atual
               </Button>
             </div>
           </form>
@@ -606,9 +610,7 @@ export default async function DashboardPage({
             <KpiCard
               label="Receitas"
               value={formatCentsBRL(summary.incomeCents)}
-              hint={`Média de ${formatCentsBRL(
-                summary.averageIncomeCents,
-              )} por mês.`}
+              hint={periodHint(summary.averageIncomeCents)}
               icon={<ArrowDownLeft className="size-4 text-emerald-600" />}
               valueClassName="text-emerald-700 dark:text-emerald-400"
               delta={
@@ -625,9 +627,7 @@ export default async function DashboardPage({
             <KpiCard
               label="Despesas"
               value={formatCentsBRL(summary.expenseCents)}
-              hint={`Média de ${formatCentsBRL(
-                summary.averageExpenseCents,
-              )} por mês.`}
+              hint={periodHint(summary.averageExpenseCents)}
               icon={<ArrowUpRight className="text-destructive size-4" />}
               valueClassName="text-destructive"
               delta={
@@ -644,9 +644,7 @@ export default async function DashboardPage({
             <KpiCard
               label="Resultado"
               value={formatCentsBRL(summary.balanceCents)}
-              hint={`Média de ${formatCentsBRL(
-                summary.averageBalanceCents,
-              )} por mês.`}
+              hint={periodHint(summary.averageBalanceCents)}
               icon={<Wallet className="size-4" />}
               valueClassName={
                 summary.balanceCents < 0 ? "text-destructive" : ""
@@ -730,8 +728,8 @@ export default async function DashboardPage({
               <CardTitle>Despesas por categoria</CardTitle>
               <CardDescription>
                 {summary.transactionCount} lançamento
-                {summary.transactionCount === 1 ? "" : "s"} de receita ou
-                despesa no período. Transferências ficam de fora.
+                {summary.transactionCount === 1 ? "" : "s"} no período.
+                Transferências ficam de fora.
               </CardDescription>
             </CardHeader>
             <CardContent>
