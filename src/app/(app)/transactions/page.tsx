@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -24,11 +24,11 @@ import {
 } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { formatDateBR } from "@/lib/domain/dates";
-import { formatCentsBRL } from "@/lib/domain/money";
+import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
 import type { TransactionType } from "@/lib/domain/types";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
-import { listTransactions } from "@/lib/repositories/transactions";
+import { countTransactions, listTransactions } from "@/lib/repositories/transactions";
 import {
   firstQueryParam,
   transactionFilterSchema,
@@ -36,6 +36,8 @@ import {
 import { TRANSACTION_TYPE_LABELS } from "@/lib/validation/transaction";
 
 import { deleteTransactionAction } from "./actions";
+import { EditTransactionModalButton } from "./edit-modal";
+import { PageSizeControl } from "./page-size-control";
 
 export const metadata: Metadata = {
   title: "Lançamentos",
@@ -52,6 +54,61 @@ const TYPE_STYLES: Record<TransactionType, string> = {
 const selectClassName =
   "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
 
+function buildFilterQuery(filters: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+function buildPageUrl(
+  baseFilters: Record<string, string | undefined>,
+  pageSize: number,
+  page: number,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(baseFilters)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  params.set("pageSize", String(pageSize));
+  params.set("page", String(page));
+  return `/transactions?${params.toString()}`;
+}
+
+function buildSortUrl(
+  baseFilters: Record<string, string | undefined>,
+  pageSize: number,
+  column: string,
+  currentSortBy: string,
+  currentSortDir: string,
+): string {
+  const nextDir =
+    currentSortBy === column
+      ? currentSortDir === "asc"
+        ? "desc"
+        : "asc"
+      : column === "date" || column === "amount"
+        ? "desc"
+        : "asc";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(baseFilters)) {
+    if (value && key !== "sortBy" && key !== "sortDir") {
+      params.set(key, value);
+    }
+  }
+  params.set("sortBy", column);
+  params.set("sortDir", nextDir);
+  params.set("pageSize", String(pageSize));
+  params.set("page", "1");
+  return `/transactions?${params.toString()}`;
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -64,9 +121,28 @@ export default async function TransactionsPage({
     to: firstQueryParam(params.to),
     accountId: firstQueryParam(params.accountId),
     categoryId: firstQueryParam(params.categoryId),
+    description: firstQueryParam(params.description),
+    type: firstQueryParam(params.type),
+    page: firstQueryParam(params.page),
+    pageSize: firstQueryParam(params.pageSize),
+    limit: firstQueryParam(params.limit),
+    sortBy: firstQueryParam(params.sortBy),
+    sortDir: firstQueryParam(params.sortDir),
+    sort: firstQueryParam(params.sort),
+    dir: firstQueryParam(params.dir),
+    orderBy: firstQueryParam(params.orderBy),
+    orderDir: firstQueryParam(params.orderDir),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
-  const filters = parsedFilters.success ? parsedFilters.data : {};
+  const filters = (parsedFilters.success
+    ? parsedFilters.data
+    : {}) as (typeof transactionFilterSchema)["_output"];
+  const pageSize = filters.pageSize ?? filters.limit ?? 25;
+  const currentPage = filters.page ?? 1;
+  const sortBy = filters.sortBy ?? filters.sort ?? filters.orderBy ?? "date";
+  const sortDir = (filters.sortDir ?? filters.dir ?? filters.orderDir ?? "desc") as
+    | "asc"
+    | "desc";
   const errorMessage = params.error
     ? firstQueryParam(params.error)
     : !parsedFilters.success
@@ -76,10 +152,21 @@ export default async function TransactionsPage({
   const importedCount =
     importedParam && /^\d+$/.test(importedParam) ? Number(importedParam) : null;
 
-  const [accounts, categories, transactions] = await Promise.all([
+  const baseFilters = {
+    from: filters.from,
+    to: filters.to,
+    accountId: filters.accountId,
+    categoryId: filters.categoryId,
+    description: filters.description,
+    type: filters.type,
+    sortBy,
+    sortDir,
+  };
+  const [accounts, categories, transactions, totalCount] = await Promise.all([
     listAccounts(user.id),
     listCategories(user.id),
-    listTransactions(user.id, filters),
+    listTransactions(user.id, { ...baseFilters, page: currentPage, pageSize }),
+    countTransactions(user.id, baseFilters),
   ]);
 
   return (
@@ -127,7 +214,7 @@ export default async function TransactionsPage({
         <CardContent>
           <form
             method="get"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             <div className="space-y-1">
               <label htmlFor="from" className="text-sm font-medium">
@@ -193,10 +280,43 @@ export default async function TransactionsPage({
               </select>
             </div>
 
+            <div className="space-y-1">
+              <label htmlFor="description" className="text-sm font-medium">
+                Descrição
+              </label>
+              <input
+                id="description"
+                name="description"
+                type="text"
+                defaultValue={rawFilters.description ?? ""}
+                placeholder="Buscar na descrição"
+                className={selectClassName}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="type" className="text-sm font-medium">
+                Tipo
+              </label>
+              <select
+                id="type"
+                name="type"
+                defaultValue={rawFilters.type ?? ""}
+                className={selectClassName}
+              >
+                <option value="">Todos</option>
+                {Object.entries(TRANSACTION_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <input type="hidden" name="page" value="1" />
+
             <div className="flex items-end gap-2">
-              <Button type="submit" className="flex-1">
-                Filtrar
-              </Button>
+              <Button type="submit">Filtrar</Button>
               <Button
                 type="button"
                 variant="outline"
@@ -213,7 +333,7 @@ export default async function TransactionsPage({
         <EmptyState
           title="Nenhum lançamento encontrado"
           description={
-            Object.values(rawFilters).some(Boolean)
+            Object.values(baseFilters).some(Boolean)
               ? "Nenhum lançamento corresponde aos filtros. Ajuste o período ou limpe os filtros."
               : "Registre sua primeira receita ou despesa para começar."
           }
@@ -227,25 +347,124 @@ export default async function TransactionsPage({
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Resultados</CardTitle>
-            <CardDescription>
-              {transactions.length} lançamento
-              {transactions.length === 1 ? "" : "s"} · até 200 mais recentes
-              {transactions.length === 200
-                ? " — refine o período para ver os demais"
-                : ""}
-            </CardDescription>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Resultados</CardTitle>
+                <CardDescription>
+                  {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total · página{" "}
+                  {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))} ·{" "}
+                  {pageSize} por página
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <PageSizeControl value={pageSize} />
+                {currentPage > 1 ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage - 1,
+                        )}
+                      />
+                    }
+                  >
+                    {"<"}
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    {"<"}
+                  </Button>
+                )}
+                {currentPage < Math.ceil(totalCount / pageSize) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link
+                        href={buildPageUrl(
+                          Object.fromEntries(
+                            Object.entries(baseFilters).map(([k, v]) => [
+                              k,
+                              v ?? undefined,
+                            ]),
+                          ),
+                          pageSize,
+                          currentPage + 1,
+                        )}
+                      />
+                    }
+                  >
+                    {">"}
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    {">"}
+                  </Button>
+                )}
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Descrição</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Conta</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="">
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "date", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Data{sortBy === "date" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "description", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Descrição{sortBy === "description" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "type", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Tipo{sortBy === "type" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "account", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Conta{sortBy === "account" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead>
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "category", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      Categoria{sortBy === "category" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <Link
+                      href={buildSortUrl(baseFilters, pageSize, "amount", sortBy, sortDir)}
+                      className="hover:text-foreground inline-flex items-center gap-1 justify-end"
+                    >
+                      Valor{sortBy === "amount" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                    </Link>
+                  </TableHead>
                   <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>
@@ -318,22 +537,36 @@ export default async function TransactionsPage({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            render={
-                              <Link
-                                href={`/transactions/${transaction.id}/edit`}
-                              />
-                            }
-                          >
-                            Editar
-                          </Button>
+                          <EditTransactionModalButton
+                            defaultValues={{
+                              id: transaction.id,
+                              description: transaction.description,
+                              amount: centsToInputValue(transaction.amountCents),
+                              date: transaction.date,
+                              type: transaction.type,
+                              accountId: transaction.accountId,
+                              categoryId: transaction.categoryId,
+                              transferAccountId: transaction.transferAccountId,
+                            }}
+                            accounts={accounts.map(({ id: accountId, name }) => ({
+                              id: accountId,
+                              name,
+                            }))}
+                            categories={categories.map(
+                              ({ id: categoryId, name, type, color }) => ({
+                                id: categoryId,
+                                name,
+                                type,
+                                color,
+                              }),
+                            )}
+                          />
                           <ConfirmDeleteForm
                             action={deleteTransactionAction}
                             id={transaction.id}
                             label={`Excluir ${transaction.description}`}
                             confirmation={`Excluir o lançamento "${transaction.description}"?`}
+                              returnTo={`/transactions${buildFilterQuery(rawFilters)}`}
                           />
                         </div>
                       </TableCell>
@@ -342,6 +575,13 @@ export default async function TransactionsPage({
                 })}
               </TableBody>
             </Table>
+
+            <p className="text-muted-foreground mt-4 text-sm">
+              Exibindo{" "}
+              {Math.min((currentPage - 1) * pageSize + 1, totalCount)}
+              –
+              {Math.min(currentPage * pageSize, totalCount)} de {totalCount}
+            </p>
           </CardContent>
         </Card>
       )}

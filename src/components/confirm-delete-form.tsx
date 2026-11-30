@@ -12,12 +12,14 @@ export function ConfirmDeleteForm({
   label,
   confirmation,
   confirmationText,
+  returnTo,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   id: string;
   label: string;
   confirmation: string;
   confirmationText?: string;
+  returnTo?: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
@@ -58,6 +60,9 @@ export function ConfirmDeleteForm({
     <>
       <form ref={formRef} action={action}>
         <input type="hidden" name="id" value={id} />
+        {returnTo ? (
+          <input type="hidden" name="returnTo" value={returnTo} />
+        ) : null}
         <Button type="button" variant="ghost" size="sm" onClick={handleOpen}>
           <Trash2 />
           <span className="sr-only">{label}</span>

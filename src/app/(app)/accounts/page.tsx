@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -140,7 +140,8 @@ export default async function AccountsPage({
                               <Link href={`/accounts/${account.id}/edit`} />
                             }
                           >
-                            Editar
+                            <Pencil className="size-4" />
+                            <span className="sr-only">Editar</span>
                           </Button>
                           <ConfirmDeleteForm
                             action={deleteAccountAction}

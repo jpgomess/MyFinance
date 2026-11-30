@@ -22,7 +22,14 @@ export type TransactionFilters = {
   to?: string;
   accountId?: string;
   categoryId?: string;
+  description?: string;
+  type?: string;
+  page?: number;
+  pageSize?: number;
   limit?: number;
+  offset?: number;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
 };
 
 const DEFAULT_LIMIT = 200;
@@ -153,15 +160,29 @@ export async function listTransactions(
     query = query.eq("category_id", filters.categoryId);
   }
 
-  const { data, error } = await query
-    .order("date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .limit(filters.limit ?? DEFAULT_LIMIT);
-
-  if (error) {
-    throw error;
+  if (filters.description) {
+    query = query.ilike("description", `%${filters.description}%`);
   }
+
+  if (filters.type) {
+    query = query.eq("type", filters.type);
+  }
+
+  const pageSize = Math.min(
+    Math.max(filters.pageSize ?? filters.limit ?? DEFAULT_LIMIT, 1),
+    MAX_PAGE_SIZE,
+  );
+  const page =
+    filters.page && filters.page > 0
+      ? filters.page
+      : filters.offset
+        ? Math.floor(filters.offset / pageSize) + 1
+        : 1;
+  const offset = (page - 1) * pageSize;
+
+  const sortBy = filters.sortBy ?? "date";
+  const sortDir = filters.sortDir ?? "desc";
+  const ascending = sortDir === "asc";
 
   const [accounts, categories] = await Promise.all([
     listAccounts(userId),
@@ -172,9 +193,116 @@ export async function listTransactions(
     categories.map((category) => [category.id, category]),
   );
 
+  // Related (account/category name) sorting is done in memory to avoid
+  // relying on PostgREST embedded ordering.
+  if (sortBy === "account" || sortBy === "category") {
+    const { data, error } = await query
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    const enriched = (data ?? []).map((row) =>
+      enrichTransaction(mapTransaction(row), accountMap, categoryMap),
+    );
+
+    enriched.sort((a, b) => {
+      const left =
+        sortBy === "account"
+          ? a.account.name
+          : (a.category?.name ?? "");
+      const right =
+        sortBy === "account"
+          ? b.account.name
+          : (b.category?.name ?? "");
+      const cmp = left.localeCompare(right, "pt-BR", { sensitivity: "base" });
+      return ascending ? cmp : -cmp;
+    });
+
+    return enriched.slice(offset, offset + pageSize);
+  }
+
+  // Direct column sorting in the database.
+  let orderedQuery = query;
+  if (sortBy === "description") {
+    orderedQuery = orderedQuery.order("description", { ascending });
+  } else if (sortBy === "type") {
+    orderedQuery = orderedQuery.order("type", { ascending });
+  } else if (sortBy === "amount") {
+    orderedQuery = orderedQuery.order("amount_cents", { ascending });
+  } else {
+    orderedQuery = orderedQuery.order("date", { ascending });
+  }
+  // Stable tie-breakers.
+  orderedQuery = orderedQuery
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
+
+  const { data, error } = await orderedQuery.range(
+    offset,
+    offset + pageSize - 1,
+  );
+
+  if (error) {
+    throw error;
+  }
+
   return (data ?? []).map((row) =>
     enrichTransaction(mapTransaction(row), accountMap, categoryMap),
   );
+}
+
+const MAX_PAGE_SIZE = 200;
+
+export async function countTransactions(
+  userId: string,
+  filters: Omit<
+    TransactionFilters,
+    "page" | "pageSize" | "limit" | "offset"
+  > = {},
+): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+
+  if (filters.from) {
+    query = query.gte("date", filters.from);
+  }
+
+  if (filters.to) {
+    query = query.lte("date", filters.to);
+  }
+
+  if (filters.accountId) {
+    query = query.or(
+      `account_id.eq.${filters.accountId},transfer_account_id.eq.${filters.accountId}`,
+    );
+  }
+
+  if (filters.categoryId) {
+    query = query.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.description) {
+    query = query.ilike("description", `%${filters.description}%`);
+  }
+
+  if (filters.type) {
+    query = query.eq("type", filters.type);
+  }
+
+  const { count, error } = await query;
+
+  if (error) {
+    throw error;
+  }
+
+  return count ?? 0;
 }
 
 export async function getTransaction(
