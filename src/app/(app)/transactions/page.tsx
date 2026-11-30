@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -28,7 +28,10 @@ import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
 import type { TransactionType } from "@/lib/domain/types";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
-import { countTransactions, listTransactions } from "@/lib/repositories/transactions";
+import {
+  countTransactions,
+  listTransactions,
+} from "@/lib/repositories/transactions";
 import {
   firstQueryParam,
   transactionFilterSchema,
@@ -134,15 +137,16 @@ export default async function TransactionsPage({
     orderDir: firstQueryParam(params.orderDir),
   };
   const parsedFilters = transactionFilterSchema.safeParse(rawFilters);
-  const filters = (parsedFilters.success
-    ? parsedFilters.data
-    : {}) as (typeof transactionFilterSchema)["_output"];
+  const filters = (
+    parsedFilters.success ? parsedFilters.data : {}
+  ) as (typeof transactionFilterSchema)["_output"];
   const pageSize = filters.pageSize ?? filters.limit ?? 25;
   const currentPage = filters.page ?? 1;
   const sortBy = filters.sortBy ?? filters.sort ?? filters.orderBy ?? "date";
-  const sortDir = (filters.sortDir ?? filters.dir ?? filters.orderDir ?? "desc") as
-    | "asc"
-    | "desc";
+  const sortDir = (filters.sortDir ??
+    filters.dir ??
+    filters.orderDir ??
+    "desc") as "asc" | "desc";
   const errorMessage = params.error
     ? firstQueryParam(params.error)
     : !parsedFilters.success
@@ -305,11 +309,13 @@ export default async function TransactionsPage({
                 className={selectClassName}
               >
                 <option value="">Todos</option>
-                {Object.entries(TRANSACTION_TYPE_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
+                {Object.entries(TRANSACTION_TYPE_LABELS).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
               </select>
             </div>
 
@@ -351,9 +357,10 @@ export default async function TransactionsPage({
               <div>
                 <CardTitle>Resultados</CardTitle>
                 <CardDescription>
-                  {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total · página{" "}
-                  {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))} ·{" "}
-                  {pageSize} por página
+                  {totalCount} lançamento{totalCount === 1 ? "" : "s"} no total
+                  · página {currentPage} de{" "}
+                  {Math.max(1, Math.ceil(totalCount / pageSize))} · {pageSize}{" "}
+                  por página
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
@@ -419,50 +426,116 @@ export default async function TransactionsPage({
                 <TableRow>
                   <TableHead className="">
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "date", sortBy, sortDir)}
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "date",
+                        sortBy,
+                        sortDir,
+                      )}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
-                      Data{sortBy === "date" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Data
+                      {sortBy === "date"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead>
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "description", sortBy, sortDir)}
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "description",
+                        sortBy,
+                        sortDir,
+                      )}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
-                      Descrição{sortBy === "description" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Descrição
+                      {sortBy === "description"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead>
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "type", sortBy, sortDir)}
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "type",
+                        sortBy,
+                        sortDir,
+                      )}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
-                      Tipo{sortBy === "type" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Tipo
+                      {sortBy === "type"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead>
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "account", sortBy, sortDir)}
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "account",
+                        sortBy,
+                        sortDir,
+                      )}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
-                      Conta{sortBy === "account" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Conta
+                      {sortBy === "account"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead>
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "category", sortBy, sortDir)}
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "category",
+                        sortBy,
+                        sortDir,
+                      )}
                       className="hover:text-foreground inline-flex items-center gap-1"
                     >
-                      Categoria{sortBy === "category" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Categoria
+                      {sortBy === "category"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead className="text-right">
                     <Link
-                      href={buildSortUrl(baseFilters, pageSize, "amount", sortBy, sortDir)}
-                      className="hover:text-foreground inline-flex items-center gap-1 justify-end"
+                      href={buildSortUrl(
+                        baseFilters,
+                        pageSize,
+                        "amount",
+                        sortBy,
+                        sortDir,
+                      )}
+                      className="hover:text-foreground inline-flex items-center justify-end gap-1"
                     >
-                      Valor{sortBy === "amount" ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                      Valor
+                      {sortBy === "amount"
+                        ? sortDir === "asc"
+                          ? " ↑"
+                          : " ↓"
+                        : ""}
                     </Link>
                   </TableHead>
                   <TableHead className="w-24" />
@@ -541,17 +614,21 @@ export default async function TransactionsPage({
                             defaultValues={{
                               id: transaction.id,
                               description: transaction.description,
-                              amount: centsToInputValue(transaction.amountCents),
+                              amount: centsToInputValue(
+                                transaction.amountCents,
+                              ),
                               date: transaction.date,
                               type: transaction.type,
                               accountId: transaction.accountId,
                               categoryId: transaction.categoryId,
                               transferAccountId: transaction.transferAccountId,
                             }}
-                            accounts={accounts.map(({ id: accountId, name }) => ({
-                              id: accountId,
-                              name,
-                            }))}
+                            accounts={accounts.map(
+                              ({ id: accountId, name }) => ({
+                                id: accountId,
+                                name,
+                              }),
+                            )}
                             categories={categories.map(
                               ({ id: categoryId, name, type, color }) => ({
                                 id: categoryId,
@@ -566,7 +643,7 @@ export default async function TransactionsPage({
                             id={transaction.id}
                             label={`Excluir ${transaction.description}`}
                             confirmation={`Excluir o lançamento "${transaction.description}"?`}
-                              returnTo={`/transactions${buildFilterQuery(rawFilters)}`}
+                            returnTo={`/transactions${buildFilterQuery(rawFilters)}`}
                           />
                         </div>
                       </TableCell>
@@ -577,9 +654,7 @@ export default async function TransactionsPage({
             </Table>
 
             <p className="text-muted-foreground mt-4 text-sm">
-              Exibindo{" "}
-              {Math.min((currentPage - 1) * pageSize + 1, totalCount)}
-              –
+              Exibindo {Math.min((currentPage - 1) * pageSize + 1, totalCount)}–
               {Math.min(currentPage * pageSize, totalCount)} de {totalCount}
             </p>
           </CardContent>
