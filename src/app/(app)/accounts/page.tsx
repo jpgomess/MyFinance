@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -24,12 +24,13 @@ import {
 } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { calculateAccountBalances } from "@/lib/domain/balances";
-import { formatCentsBRL } from "@/lib/domain/money";
+import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/validation/account";
 
 import { deleteAccountAction } from "./actions";
+import { EditAccountModalButton } from "./edit-modal";
 
 export const metadata: Metadata = {
   title: "Contas",
@@ -133,16 +134,16 @@ export default async function AccountsPage({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            render={
-                              <Link href={`/accounts/${account.id}/edit`} />
-                            }
-                          >
-                            <Pencil className="size-4" />
-                            <span className="sr-only">Editar</span>
-                          </Button>
+                          <EditAccountModalButton
+                            defaultValues={{
+                              id: account.id,
+                              name: account.name,
+                              type: account.type,
+                              initialBalance: centsToInputValue(
+                                account.initialBalanceCents,
+                              ),
+                            }}
+                          />
                           <ConfirmDeleteForm
                             action={deleteAccountAction}
                             id={account.id}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
 import { EmptyState } from "@/components/empty-state";
@@ -29,6 +29,7 @@ import { listAllTransactions } from "@/lib/repositories/transactions";
 import { CATEGORY_TYPE_LABELS } from "@/lib/validation/category";
 
 import { deleteCategoryAction } from "./actions";
+import { EditCategoryModalButton } from "./edit-modal";
 
 export const metadata: Metadata = {
   title: "Categorias",
@@ -144,18 +145,15 @@ export default async function CategoriesPage({
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center justify-end gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  render={
-                                    <Link
-                                      href={`/categories/${category.id}/edit`}
-                                    />
-                                  }
-                                >
-                                  <Pencil className="size-4" />
-                                  <span className="sr-only">Editar</span>
-                                </Button>
+                                <EditCategoryModalButton
+                                  defaultValues={{
+                                    id: category.id,
+                                    name: category.name,
+                                    type: category.type,
+                                    color: category.color,
+                                  }}
+                                  lockType={usedCategoryIds.has(category.id)}
+                                />
                                 <ConfirmDeleteForm
                                   action={deleteCategoryAction}
                                   id={category.id}

@@ -100,6 +100,11 @@ export async function updateCategoryAction(
   revalidatePath("/categories");
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
+
+  if (formData.get("modal") === "1") {
+    return { status: "success", message: "Categoria atualizada." };
+  }
+
   redirect("/categories");
 }
 
