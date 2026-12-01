@@ -92,6 +92,11 @@ export async function updateAccountAction(
 
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
+
+  if (formData.get("modal") === "1") {
+    return { status: "success", message: "Conta atualizada." };
+  }
+
   redirect("/accounts");
 }
 

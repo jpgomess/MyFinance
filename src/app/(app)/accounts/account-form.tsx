@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useEffect, useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,9 @@ export function AccountForm({
   action,
   defaultValues,
   submitLabel,
+  modal = false,
+  onCancel,
+  onSuccess,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   defaultValues?: {
@@ -27,14 +30,24 @@ export function AccountForm({
     initialBalance: string;
   };
   submitLabel: string;
+  modal?: boolean;
+  onCancel?: () => void;
+  onSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
+
+  useEffect(() => {
+    if (state.status === "success" && onSuccess) {
+      onSuccess();
+    }
+  }, [state.status, onSuccess]);
 
   return (
     <form action={formAction} className="space-y-5">
       {defaultValues ? (
         <input type="hidden" name="id" value={defaultValues.id} />
       ) : null}
+      {modal ? <input type="hidden" name="modal" value="1" /> : null}
 
       <div className="space-y-2">
         <Label htmlFor="name">Nome da conta</Label>
@@ -110,7 +123,8 @@ export function AccountForm({
         <Button
           type="button"
           variant="outline"
-          render={<Link href="/accounts" />}
+          onClick={onCancel}
+          render={onCancel ? undefined : <Link href="/accounts" />}
         >
           Cancelar
         </Button>

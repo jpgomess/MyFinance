@@ -37,9 +37,10 @@ const tooltipStyle = {
 
 export function WeekdayChart({ data }: { data: WeekdayChartPoint[] }) {
   return (
-    <div className="text-muted-foreground h-64 w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+    <div className="text-muted-foreground w-full min-w-0">
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 24, left: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
             vertical={false}
@@ -58,6 +59,7 @@ export function WeekdayChart({ data }: { data: WeekdayChartPoint[] }) {
             axisLine={false}
             tick={{ fill: "currentColor", fontSize: 12 }}
             tickFormatter={(value) => compactBRL.format(Number(value) / 100)}
+            label={{ value: "Média (R$)", angle: -90, position: "insideLeft", fill: "currentColor", fontSize: 12 }}
           />
           <Tooltip
             formatter={(value) =>
@@ -69,12 +71,14 @@ export function WeekdayChart({ data }: { data: WeekdayChartPoint[] }) {
           <Bar
             dataKey="averageCents"
             name="Média por dia"
-            fill="#7c3aed"
+            fill="#2563eb"
             radius={[4, 4, 0, 0]}
             maxBarSize={48}
           />
         </BarChart>
       </ResponsiveContainer>
+      </div>
+      <p className="text-muted-foreground mt-1 text-center text-xs">Dia da semana</p>
     </div>
   );
 }

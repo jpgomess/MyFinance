@@ -35,16 +35,17 @@ const tooltipStyle = {
 
 export function DailyExpenseChart({ data }: { data: DailyExpensePoint[] }) {
   return (
-    <div className="text-muted-foreground h-64 w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="text-muted-foreground w-full min-w-0">
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
-          margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+          margin={{ top: 8, right: 8, bottom: 24, left: 0 }}
         >
           <defs>
             <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dc2626" stopOpacity={0.3} />
-              <stop offset="100%" stopColor="#dc2626" stopOpacity={0} />
+              <stop offset="0%" stopColor="#64748b" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#64748b" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid
@@ -66,6 +67,7 @@ export function DailyExpenseChart({ data }: { data: DailyExpensePoint[] }) {
             axisLine={false}
             tick={{ fill: "currentColor", fontSize: 12 }}
             tickFormatter={(value) => compactBRL.format(Number(value) / 100)}
+            label={{ value: "Valor (R$)", angle: -90, position: "insideLeft", fill: "currentColor", fontSize: 12 }}
           />
           <Tooltip
             formatter={(value) =>
@@ -78,12 +80,14 @@ export function DailyExpenseChart({ data }: { data: DailyExpensePoint[] }) {
             type="monotone"
             dataKey="expenseCents"
             name="Despesas"
-            stroke="#dc2626"
+            stroke="#64748b"
             strokeWidth={2}
             fill="url(#expense-fill)"
           />
         </AreaChart>
       </ResponsiveContainer>
+      </div>
+      <p className="text-muted-foreground mt-1 text-center text-xs">Dia</p>
     </div>
   );
 }
