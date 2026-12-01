@@ -15,13 +15,13 @@ export default async function AppLayout({
 
   return (
     <div className="bg-muted/30 flex min-h-svh flex-col">
-      <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
+      <header className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-20 border-b backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Link
             href="/dashboard"
-            className="flex shrink-0 items-center gap-2 font-semibold"
+            className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
           >
-            <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
+            <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
               <Wallet className="size-4" />
             </span>
             <span className="hidden sm:inline">MyFinance</span>
