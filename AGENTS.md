@@ -5,6 +5,16 @@
 - Faça commits pequenos, um por passo que funciona.
 - Nunca faça push, merge, rebase nem `git reset --hard` sem eu pedir.
 
+## Agent skills
+
+### Issue tracker
+
+Issues e specs vivem nas GitHub Issues de `jpgomess/MyFinance`, operadas pelo `gh` CLI. Ver `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Contexto único: `GLOSSARY.md` na raiz e ADRs em `docs/adr/`. Ver `docs/agents/domain.md`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
