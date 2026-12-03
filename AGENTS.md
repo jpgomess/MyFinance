@@ -1,4 +1,5 @@
 ## Fluxo de git (obrigatório)
+
 - Nunca modifique arquivos nem faça commit na branch `master`.
 - Antes de qualquer alteração, rode `git branch --show-current`.
 - Se estiver na `main`, crie uma branch (`feat/...` ou `fix/...`) e só então trabalhe.
@@ -14,6 +15,10 @@ Issues e specs vivem nas GitHub Issues de `jpgomess/MyFinance`, operadas pelo `g
 ### Domain docs
 
 Contexto único: `GLOSSARY.md` na raiz e ADRs em `docs/adr/`. Ver `docs/agents/domain.md`.
+
+### Auditorias e specs
+
+Antes de propor mudanças de produto ou interface, leia a auditoria mais recente em `docs/audits/` e o índice de specs em `docs/specs/README.md`. As specs trazem prioridade, dependências e decisões de teste; não duplique uma recomendação já especificada.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -128,6 +128,16 @@ categorias padrão (via trigger no banco).
 | `npm run format`       | Prettier com escrita         |
 | `npm run format:check` | Prettier somente verificação |
 
+## Documentação
+
+- `PRODUCT.md` — usuário, propósito, princípios e restrições do produto.
+- `DESIGN.md` — tema visual, tokens, tipografia e regras de layout.
+- `BACKLOG.md` — decisões e status das sessões de implementação.
+- `docs/audits/` — auditorias de produto e interface, com evidências e medições.
+- `docs/specs/` — specs derivadas das auditorias, com prioridade, dependências e critérios de teste.
+- `docs/adr/` — decisões arquiteturais (quando existirem).
+- `docs/agents/` — convenções de issue tracker e domínio para agentes.
+
 ## Estrutura
 
 ```text
