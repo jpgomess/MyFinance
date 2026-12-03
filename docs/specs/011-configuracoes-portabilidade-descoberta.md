@@ -3,7 +3,8 @@ title: "011 — Configurações, portabilidade e descoberta"
 labels: [ready-for-agent, spec]
 priority: later
 depends_on: [002, 003, 008]
-status: draft
+status: published
+issue: 17
 ---
 
 ## Problem Statement

@@ -3,7 +3,8 @@ title: "004 — Dashboard: primeira tela, período compacto e leitura dos KPIs"
 labels: [ready-for-agent, spec]
 priority: now
 depends_on: [001, 003]
-status: draft
+status: published
+issue: 10
 ---
 
 ## Problem Statement

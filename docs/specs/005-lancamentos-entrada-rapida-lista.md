@@ -3,7 +3,8 @@ title: "005 — Lançamentos: entrada rápida e lista mobile"
 labels: [ready-for-agent, spec]
 priority: next
 depends_on: [003]
-status: draft
+status: published
+issue: 11
 ---
 
 ## Problem Statement

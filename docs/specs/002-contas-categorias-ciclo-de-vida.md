@@ -3,7 +3,8 @@ title: "002 — Contas e categorias: ciclo de vida seguro e detalhe"
 labels: [ready-for-agent, spec]
 priority: now
 depends_on: []
-status: draft
+status: published
+issue: 8
 ---
 
 ## Problem Statement

@@ -3,7 +3,8 @@ title: "003 — Fundação mobile, acessibilidade e sistema visual"
 labels: [ready-for-agent, spec]
 priority: now
 depends_on: []
-status: draft
+status: published
+issue: 9
 ---
 
 ## Problem Statement

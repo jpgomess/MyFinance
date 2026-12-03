@@ -3,7 +3,8 @@ title: "012 — Performance e escala do dashboard"
 labels: [ready-for-agent, spec]
 priority: later
 depends_on: [001, 004]
-status: draft
+status: published
+issue: 18
 ---
 
 ## Problem Statement

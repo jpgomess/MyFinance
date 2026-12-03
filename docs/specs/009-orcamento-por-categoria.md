@@ -3,7 +3,8 @@ title: "009 — Orçamento por categoria"
 labels: [ready-for-agent, spec]
 priority: later
 depends_on: [001, 007]
-status: draft
+status: published
+issue: 15
 ---
 
 ## Problem Statement

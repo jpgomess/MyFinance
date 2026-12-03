@@ -3,7 +3,8 @@ title: "007 — Gráficos: paleta única e leitura acessível"
 labels: [ready-for-agent, spec]
 priority: next
 depends_on: [001, 003]
-status: draft
+status: published
+issue: 13
 ---
 
 ## Problem Statement

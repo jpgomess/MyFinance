@@ -3,7 +3,8 @@ title: "008 — Autenticação, onboarding e confiança"
 labels: [ready-for-agent, spec]
 priority: next
 depends_on: [003]
-status: draft
+status: published
+issue: 14
 ---
 
 ## Problem Statement

@@ -16,20 +16,20 @@ As specs de prioridade `later` (orçamento, recorrências, configurações, perf
 
 ## Índice
 
-| #   | Spec                                                                                            | Prioridade | Depende de    | Status   |
-| --- | ----------------------------------------------------------------------------------------------- | ---------- | ------------- | -------- |
-| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | now        | —             | rascunho |
-| 002 | [Contas e categorias: ciclo de vida seguro e detalhe](002-contas-categorias-ciclo-de-vida.md)   | now        | —             | rascunho |
-| 003 | [Fundação mobile, acessibilidade e sistema visual](003-fundacao-mobile-acessibilidade.md)       | now        | —             | rascunho |
-| 004 | [Dashboard: primeira tela, período compacto e leitura dos KPIs](004-dashboard-primeira-tela.md) | now        | 001, 003      | rascunho |
-| 005 | [Lançamentos: entrada rápida e lista mobile](005-lancamentos-entrada-rapida-lista.md)           | next       | 003           | rascunho |
-| 006 | [Importação OFX assistida](006-importacao-ofx-assistida.md)                                     | next       | 005           | rascunho |
-| 007 | [Gráficos: paleta única e leitura acessível](007-graficos-paleta-acessivel.md)                  | next       | 001, 003      | rascunho |
-| 008 | [Autenticação, onboarding e confiança](008-auth-onboarding-confianca.md)                        | next       | 003           | rascunho |
-| 009 | [Orçamento por categoria](009-orcamento-por-categoria.md)                                       | later      | 001, 007      | rascunho |
-| 010 | [Recorrências e próximas cobranças](010-recorrencias-proximas-cobrancas.md)                     | later      | 001           | rascunho |
-| 011 | [Configurações, portabilidade e descoberta](011-configuracoes-portabilidade-descoberta.md)      | later      | 002, 003, 008 | rascunho |
-| 012 | [Performance e escala do dashboard](012-performance-escala-dashboard.md)                        | later      | 001, 004      | rascunho |
+| #   | Spec                                                                                            | Issue                                                  | Prioridade | Depende de    | Status    |
+| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ------------- | --------- |
+| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | [#7](https://github.com/jpgomess/MyFinance/issues/7)   | now        | —             | publicada |
+| 002 | [Contas e categorias: ciclo de vida seguro e detalhe](002-contas-categorias-ciclo-de-vida.md)   | [#8](https://github.com/jpgomess/MyFinance/issues/8)   | now        | —             | publicada |
+| 003 | [Fundação mobile, acessibilidade e sistema visual](003-fundacao-mobile-acessibilidade.md)       | [#9](https://github.com/jpgomess/MyFinance/issues/9)   | now        | —             | publicada |
+| 004 | [Dashboard: primeira tela, período compacto e leitura dos KPIs](004-dashboard-primeira-tela.md) | [#10](https://github.com/jpgomess/MyFinance/issues/10) | now        | 001, 003      | publicada |
+| 005 | [Lançamentos: entrada rápida e lista mobile](005-lancamentos-entrada-rapida-lista.md)           | [#11](https://github.com/jpgomess/MyFinance/issues/11) | next       | 003           | publicada |
+| 006 | [Importação OFX assistida](006-importacao-ofx-assistida.md)                                     | [#12](https://github.com/jpgomess/MyFinance/issues/12) | next       | 005           | publicada |
+| 007 | [Gráficos: paleta única e leitura acessível](007-graficos-paleta-acessivel.md)                  | [#13](https://github.com/jpgomess/MyFinance/issues/13) | next       | 001, 003      | publicada |
+| 008 | [Autenticação, onboarding e confiança](008-auth-onboarding-confianca.md)                        | [#14](https://github.com/jpgomess/MyFinance/issues/14) | next       | 003           | publicada |
+| 009 | [Orçamento por categoria](009-orcamento-por-categoria.md)                                       | [#15](https://github.com/jpgomess/MyFinance/issues/15) | later      | 001, 007      | publicada |
+| 010 | [Recorrências e próximas cobranças](010-recorrencias-proximas-cobrancas.md)                     | [#16](https://github.com/jpgomess/MyFinance/issues/16) | later      | 001           | publicada |
+| 011 | [Configurações, portabilidade e descoberta](011-configuracoes-portabilidade-descoberta.md)      | [#17](https://github.com/jpgomess/MyFinance/issues/17) | later      | 002, 003, 008 | publicada |
+| 012 | [Performance e escala do dashboard](012-performance-escala-dashboard.md)                        | [#18](https://github.com/jpgomess/MyFinance/issues/18) | later      | 001, 004      | publicada |
 
 ## Ordem de execução sugerida
 
@@ -59,20 +59,22 @@ Itens da auditoria que já estão bons e não precisam de spec: formatação pt-
 
 Também não há spec para “contratar design” ou “revisar textos legais”: a spec 008 cria a estrutura das páginas, mas a revisão jurídica é humana.
 
-## Publicação no issue tracker
+## Specs publicadas
 
-O repositório usa GitHub Issues (`docs/agents/issue-tracker.md`). O `gh` CLI **não está instalado** nesta máquina e não há `GH_TOKEN`, então os specs ficaram como arquivos versionados em vez de issues.
+As 12 specs estão publicadas como GitHub Issues no repositório `jpgomess/MyFinance`, com o label `ready-for-agent` e dependências nativas (`blocked by`) configuradas. O corpo de cada issue é o conteúdo do arquivo correspondente; o arquivo versionado continua sendo a fonte de contexto para sessões futuras.
 
-Quando o `gh` estiver disponível:
+| Onda                           | Issues                                                                                                                                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — confiança e fundação       | [#7](https://github.com/jpgomess/MyFinance/issues/7), [#8](https://github.com/jpgomess/MyFinance/issues/8), [#9](https://github.com/jpgomess/MyFinance/issues/9)                                                                                                                       |
+| 2 — primeira tela e uso diário | [#10](https://github.com/jpgomess/MyFinance/issues/10), [#11](https://github.com/jpgomess/MyFinance/issues/11), [#12](https://github.com/jpgomess/MyFinance/issues/12), [#13](https://github.com/jpgomess/MyFinance/issues/13), [#14](https://github.com/jpgomess/MyFinance/issues/14) |
+| 3 — produto novo               | [#15](https://github.com/jpgomess/MyFinance/issues/15), [#16](https://github.com/jpgomess/MyFinance/issues/16), [#17](https://github.com/jpgomess/MyFinance/issues/17), [#18](https://github.com/jpgomess/MyFinance/issues/18)                                                         |
+
+Para publicar uma spec nova:
 
 ```bash
-# conferir o alvo antes do primeiro create
-gh repo view --json nameWithOwner
-
-# publicar cada spec
 gh issue create \
-  --title "001 — Confiança nos números: datas realizadas vs. previstas" \
-  --body-file docs/specs/001-confianca-numeros.md \
+  --title "013 — Título da spec" \
+  --body-file docs/specs/013-nome-da-spec.md \
   --label ready-for-agent
 ```
 
@@ -82,9 +84,7 @@ Para dependências nativas:
 gh issue edit <filha> --add-blocked-by <bloqueadora>
 ```
 
-Alternativa sem sub-issues/dependências: incluir `Part of #<pai>` e `Blocked by: #<n>` no topo do corpo.
-
-O label `ready-for-agent` é o único necessário; o `/to-spec` não pede triagem adicional. Cada arquivo tem frontmatter com `priority`, `depends_on` e `status` para facilitar a publicação automatizada.
+O label `ready-for-agent` é o único necessário; o `/to-spec` não pede triagem adicional. Cada arquivo tem frontmatter com `priority`, `depends_on`, `status` e `issue` para manter a rastreabilidade com a issue publicada.
 
 ## Manutenção
 

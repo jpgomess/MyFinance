@@ -303,4 +303,4 @@ Para reproduzir a divergência de saldo, basta criar qualquer lançamento com da
 
 As recomendações foram convertidas em specs em [`docs/specs/`](../specs/README.md). Cada spec segue o template de problema → solução → histórias de usuário → decisões de implementação → decisões de teste → fora de escopo, e traz prioridade, dependências e status de publicação.
 
-> Observação: o `gh` CLI não está instalado nesta máquina e não há `GH_TOKEN`, então as specs ficaram como arquivos versionados em vez de GitHub Issues. Quando o `gh` estiver disponível, cada arquivo de `docs/specs/` deve ser publicado como issue com o label `ready-for-agent`, conforme `docs/agents/issue-tracker.md`.
+As 12 specs foram publicadas como GitHub Issues no repositório `jpgomess/MyFinance`, com o label `ready-for-agent` e dependências nativas (`blocked by`): #7 a #18. O índice com a correspondência entre número, arquivo, prioridade e dependências está em `docs/specs/README.md`.

@@ -3,7 +3,8 @@ title: "006 — Importação OFX assistida"
 labels: [ready-for-agent, spec]
 priority: next
 depends_on: [005]
-status: draft
+status: published
+issue: 12
 ---
 
 ## Problem Statement

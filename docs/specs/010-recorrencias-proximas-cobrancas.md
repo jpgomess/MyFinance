@@ -3,7 +3,8 @@ title: "010 — Recorrências e próximas cobranças"
 labels: [ready-for-agent, spec]
 priority: later
 depends_on: [001]
-status: draft
+status: published
+issue: 16
 ---
 
 ## Problem Statement
