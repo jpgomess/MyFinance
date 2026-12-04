@@ -36,6 +36,7 @@ export type TransactionFormDefaults = {
   accountId?: string;
   categoryId?: string | null;
   transferAccountId?: string | null;
+  projected?: boolean;
 };
 
 export function TransactionForm({
@@ -86,6 +87,16 @@ export function TransactionForm({
         <input type="hidden" name="returnTo" value={returnTo} />
       ) : null}
       {modal ? <input type="hidden" name="modal" value="1" /> : null}
+
+      {defaultValues.projected ? (
+        <p
+          className="rounded-lg border border-amber-600/30 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+          role="status"
+        >
+          Este lançamento está <strong>previsto</strong>: a data é posterior a
+          hoje e ele não entra no saldo hoje até a data chegar.
+        </p>
+      ) : null}
 
       <div className="space-y-2">
         <Label htmlFor="type">Tipo</Label>

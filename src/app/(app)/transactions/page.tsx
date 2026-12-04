@@ -23,8 +23,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
-import { formatDateBR } from "@/lib/domain/dates";
+import { formatDateBR, todayInBrazil } from "@/lib/domain/dates";
 import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
+import { isProjectedTransaction } from "@/lib/domain/period";
 import type { TransactionType } from "@/lib/domain/types";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
@@ -119,6 +120,7 @@ export default async function TransactionsPage({
 }) {
   const user = await requireUser();
   const params = await searchParams;
+  const today = todayInBrazil();
   const rawFilters = {
     from: firstQueryParam(params.from),
     to: firstQueryParam(params.to),
@@ -544,6 +546,7 @@ export default async function TransactionsPage({
               <TableBody>
                 {transactions.map((transaction) => {
                   const amount = formatCentsBRL(transaction.amountCents);
+                  const projected = isProjectedTransaction(transaction, today);
                   const signedAmount =
                     transaction.type === "income"
                       ? `+ ${amount}`
@@ -557,13 +560,25 @@ export default async function TransactionsPage({
                         {formatDateBR(transaction.date)}
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col gap-1">
                           <span className="font-medium">
                             {transaction.description}
                           </span>
-                          {transaction.source === "import" ? (
-                            <span className="text-muted-foreground text-xs">
-                              Importado
+                          {projected || transaction.source === "import" ? (
+                            <span className="flex flex-wrap items-center gap-1">
+                              {projected ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-amber-600/30 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                                >
+                                  Previsto
+                                </Badge>
+                              ) : null}
+                              {transaction.source === "import" ? (
+                                <span className="text-muted-foreground text-xs">
+                                  Importado
+                                </span>
+                              ) : null}
                             </span>
                           ) : null}
                         </div>
@@ -622,6 +637,7 @@ export default async function TransactionsPage({
                               accountId: transaction.accountId,
                               categoryId: transaction.categoryId,
                               transferAccountId: transaction.transferAccountId,
+                              projected,
                             }}
                             accounts={accounts.map(
                               ({ id: accountId, name }) => ({
