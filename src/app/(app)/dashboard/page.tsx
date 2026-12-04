@@ -47,15 +47,10 @@ import { WeekdayChart } from "@/components/weekday-chart";
 import { calculateAccountBalances } from "@/lib/domain/balances";
 import { requireUser } from "@/lib/auth";
 import {
-  buildCategoryBreakdown,
-  buildDailySeries,
   buildInsights,
-  buildMonthlySeries,
-  buildWeekdayBreakdown,
   comparePeriods,
   previousPeriodRange,
   savingsRate,
-  topTransactions,
   type CategoryBreakdownItem,
   type PeriodComparison,
 } from "@/lib/domain/analytics";
@@ -70,7 +65,7 @@ import {
   type DateRange,
 } from "@/lib/domain/dates";
 import { formatCentsBRL } from "@/lib/domain/money";
-import { summarizeTransactions } from "@/lib/domain/summaries";
+import { analyzePeriod, totalBalance } from "@/lib/domain/period";
 import type { Category } from "@/lib/domain/types";
 import { formatPercent } from "@/lib/format";
 import { buildTransactionsHref } from "@/lib/links";
@@ -258,6 +253,7 @@ function KpiCard({
   hint,
   icon,
   delta,
+  secondary,
   valueClassName,
 }: {
   label: string;
@@ -265,6 +261,7 @@ function KpiCard({
   hint: React.ReactNode;
   icon: React.ReactNode;
   delta?: React.ReactNode;
+  secondary?: React.ReactNode;
   valueClassName?: string;
 }) {
   return (
@@ -279,6 +276,7 @@ function KpiCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="text-muted-foreground space-y-1 pt-0 text-xs">
+        {secondary}
         <p>{hint}</p>
         {delta}
       </CardContent>
@@ -344,16 +342,16 @@ export default async function DashboardPage({
   ]);
 
   const monthCount = monthsInDateRange(range.from, range.to);
-  const summary = summarizeTransactions(periodTransactions, {
-    from: range.from,
-    to: range.to,
-    months: monthCount,
-  });
-  const previousSummary = summarizeTransactions(previousTransactions, {
-    from: previousRange.from,
-    to: previousRange.to,
-    months: monthsInDateRange(previousRange.from, previousRange.to),
-  });
+  const today = todayInBrazil();
+  const analysis = analyzePeriod(periodTransactions, range, today);
+  const previousAnalysis = analyzePeriod(
+    previousTransactions,
+    previousRange,
+    today,
+  );
+  const summary = analysis.realized;
+  const previousSummary = previousAnalysis.realized;
+  const effectiveRange = analysis.realizedRange ?? range;
 
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
@@ -362,11 +360,22 @@ export default async function DashboardPage({
     categories.map((category) => [category.id, category.name]),
   );
 
-  const monthlySeries = buildMonthlySeries(periodTransactions, range);
-  const today = todayInBrazil();
+  const monthlySeries = analysis.monthlySeries;
+  const dailySeries = analysis.dailySeries;
+  const dayCount = analysis.patterns.dayCount;
+  const weekdays = analysis.weekdays;
+  const topExpenses = analysis.topExpenses;
+  const expensesByCategory = analysis.expensesByCategory;
+  const incomeByCategory = analysis.incomeByCategory;
+  const previousExpensesByCategory = previousAnalysis.expensesByCategory;
+  const previousIncomeByCategory = previousAnalysis.incomeByCategory;
+
   const relevantAccounts = activeAccountId
     ? accounts.filter((account) => account.id === activeAccountId)
     : accounts;
+  const relevantAccountIds = new Set(
+    relevantAccounts.map((account) => account.id),
+  );
   const transactionsUpToToday = allTransactions.filter(
     (transaction) => transaction.date <= today,
   );
@@ -377,18 +386,32 @@ export default async function DashboardPage({
     relevantAccounts,
     transactionsUpToToday,
   );
-  const accumulatedBalanceTotalCents = [
-    ...accumulatedBalanceCents.values(),
-  ].reduce((total, value) => total + value, 0);
+  const accumulatedBalanceTotalCents = totalBalance(accumulatedBalanceCents);
   const accumulatedBeforeCents = calculateAccountBalances(
     relevantAccounts,
     transactionsBeforePeriod,
   );
-  const accumulatedBeforeTotalCents = [
-    ...accumulatedBeforeCents.values(),
-  ].reduce((total, value) => total + value, 0);
+  const accumulatedBeforeTotalCents = totalBalance(accumulatedBeforeCents);
   const accumulatedVariationCents =
     accumulatedBalanceTotalCents - accumulatedBeforeTotalCents;
+
+  const projectedTransactions = allTransactions.filter(
+    (transaction) =>
+      transaction.date > today &&
+      (relevantAccountIds.has(transaction.accountId) ||
+        (transaction.transferAccountId
+          ? relevantAccountIds.has(transaction.transferAccountId)
+          : false)),
+  );
+  const projectedBalanceTotalCents = totalBalance(
+    calculateAccountBalances(relevantAccounts, allTransactions),
+  );
+  const lastProjectedDate = projectedTransactions.reduce(
+    (latest, transaction) =>
+      transaction.date > latest ? transaction.date : latest,
+    "",
+  );
+  const showProjectedBalance = projectedTransactions.length > 0;
 
   // Evolução do saldo acumulado ao longo do período (eixo secundário).
   const cashFlowWithAccumulated = monthlySeries.reduce<
@@ -403,25 +426,6 @@ export default async function DashboardPage({
       accumulatedCents: previous + point.balanceCents,
     });
   }, []);
-  const statsRange: DateRange =
-    range.from <= today
-      ? { from: range.from, to: range.to <= today ? range.to : today }
-      : range;
-  const dailySeries = buildDailySeries(periodTransactions, statsRange);
-  const dayCount = dailySeries.length;
-  const expensesByCategory = buildCategoryBreakdown(
-    periodTransactions,
-    "expense",
-  );
-  const incomeByCategory = buildCategoryBreakdown(periodTransactions, "income");
-  const previousExpensesByCategory = buildCategoryBreakdown(
-    previousTransactions,
-    "expense",
-  );
-  const previousIncomeByCategory = buildCategoryBreakdown(
-    previousTransactions,
-    "income",
-  );
 
   const chartData: ExpenseChartDatum[] = expensesByCategory
     .map((item) => {
@@ -442,7 +446,7 @@ export default async function DashboardPage({
     previousExpensesByCategory,
     categoryMap,
     "expense",
-    range,
+    effectiveRange,
     activeAccountId,
   );
   const incomeRows = buildCategoryRows(
@@ -450,15 +454,9 @@ export default async function DashboardPage({
     previousIncomeByCategory,
     categoryMap,
     "income",
-    range,
+    effectiveRange,
     activeAccountId,
   );
-
-  const weekdays = buildWeekdayBreakdown(periodTransactions, statsRange);
-  const topExpenses = topTransactions(periodTransactions, {
-    type: "expense",
-    limit: 5,
-  });
 
   const currentSavingsRate = savingsRate(
     summary.incomeCents,
@@ -469,32 +467,22 @@ export default async function DashboardPage({
     previousSummary.expenseCents,
   );
 
-  const insights = buildInsights({
-    range,
-    current: summary,
-    previous: previousSummary,
-    expensesByCategory,
-    categoryNames,
-    topExpenses,
-    weekdays,
-    dayCount,
-  });
+  const insights = analysis.hasStarted
+    ? buildInsights({
+        range: effectiveRange,
+        current: summary,
+        previous: previousSummary,
+        expensesByCategory,
+        categoryNames,
+        topExpenses,
+        weekdays,
+        dayCount,
+      })
+    : [];
 
-  const averageDailyExpenseCents =
-    dayCount > 0 ? Math.round(summary.expenseCents / dayCount) : 0;
-  const daysWithoutExpense = dailySeries.filter(
-    (day) => day.expenseCents === 0,
-  ).length;
-  const biggestExpenseDay = dailySeries.reduce(
-    (biggest, day) => (day.expenseCents > biggest.expenseCents ? day : biggest),
-    dailySeries[0] ?? {
-      date: range.from,
-      label: "",
-      incomeCents: 0,
-      expenseCents: 0,
-      balanceCents: 0,
-    },
-  );
+  const averageDailyExpenseCents = analysis.patterns.averageDailyExpenseCents;
+  const daysWithoutExpense = analysis.patterns.daysWithoutExpense;
+  const biggestExpenseDay = analysis.patterns.biggestExpenseDay;
 
   const presets = [
     { id: "mes-atual", label: "Mês atual", range: defaultRange },
@@ -514,8 +502,12 @@ export default async function DashboardPage({
       : `${formatDateBR(range.from)} a ${formatDateBR(range.to)}`;
   const periodHint = (averageCents: number) =>
     monthCount === 1
-      ? "Total do mês."
-      : `Média de ${formatCentsBRL(averageCents)} por mês.`;
+      ? range.to > today
+        ? "Realizado até hoje."
+        : "Total realizado do mês."
+      : `Média realizada de ${formatCentsBRL(averageCents)} por mês${
+          range.to > today ? " até hoje" : ""
+        }.`;
   const tabs = DASHBOARD_VIEWS.map((tabView) => ({
     id: tabView,
     label: VIEW_LABELS[tabView],
@@ -528,13 +520,80 @@ export default async function DashboardPage({
     active: view === tabView,
   }));
 
+  const projectedPeriodBlock =
+    analysis.hasProjected && analysis.projectedRange ? (
+      <Card className="border-dashed">
+        <CardHeader>
+          <CardTitle>Previsto no período</CardTitle>
+          <CardDescription>
+            {analysis.projected.transactionCount} lançamento
+            {analysis.projected.transactionCount === 1 ? "" : "s"} com data
+            depois de hoje. Estes valores não entram nos totais realizados
+            acima.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <dt className="text-muted-foreground text-xs">
+                Receitas previstas
+              </dt>
+              <dd className="font-medium tabular-nums">
+                {formatCentsBRL(analysis.projected.incomeCents)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground text-xs">
+                Despesas previstas
+              </dt>
+              <dd className="font-medium tabular-nums">
+                {formatCentsBRL(analysis.projected.expenseCents)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground text-xs">
+                Resultado previsto
+              </dt>
+              <dd
+                className={cn(
+                  "font-medium tabular-nums",
+                  analysis.projected.balanceCents < 0 && "text-destructive",
+                )}
+              >
+                {formatCentsBRL(analysis.projected.balanceCents)}
+              </dd>
+            </div>
+          </dl>
+          <Button
+            variant="outline"
+            size="sm"
+            render={
+              <Link
+                href={buildTransactionsHref({
+                  from: analysis.projectedRange.from,
+                  to: analysis.projectedRange.to,
+                  accountId: activeAccountId,
+                })}
+              />
+            }
+          >
+            Ver lançamentos previstos
+          </Button>
+        </CardContent>
+      </Card>
+    ) : null;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
         description={`Análises de ${rangeLabel}${
           monthCount === 1 ? "" : ` (${monthCount} meses)`
-        }. Transferências não entram nos totais.${
+        }. ${
+          range.to > today
+            ? "Totais realizados até hoje; lançamentos futuros aparecem como previstos. "
+            : ""
+        }Transferências não entram nos totais.${
           activeAccount ? ` Conta: ${activeAccount.name}.` : ""
         }`}
         action={
@@ -654,7 +713,36 @@ export default async function DashboardPage({
 
       <DashboardTabs tabs={tabs} />
 
-      {view === "visao-geral" ? (
+      {!analysis.hasStarted ? (
+        <Card>
+          <CardContent className="pt-6">
+            <EmptyState
+              title="Período ainda não começou"
+              description="Não há lançamentos realizados neste intervalo. Escolha o mês atual ou uma data que já tenha começado para ver as análises."
+              action={
+                <Button
+                  render={
+                    <Link
+                      href={buildDashboardHref({
+                        from: defaultRange.from,
+                        to: defaultRange.to,
+                        accountId: activeAccountId,
+                        view,
+                      })}
+                    />
+                  }
+                >
+                  Ver mês atual
+                </Button>
+              }
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {projectedPeriodBlock}
+
+      {analysis.hasStarted && view === "visao-geral" ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <KpiCard
@@ -733,7 +821,7 @@ export default async function DashboardPage({
             />
 
             <KpiCard
-              label="Saldo acumulado"
+              label="Saldo hoje"
               value={formatCentsBRL(accumulatedBalanceTotalCents)}
               hint={
                 accumulatedVariationCents === 0
@@ -743,6 +831,14 @@ export default async function DashboardPage({
                   : `${accumulatedVariationCents > 0 ? "+" : "−"}${formatCentsBRL(
                       Math.abs(accumulatedVariationCents),
                     )} no período${range.to > today ? " (até hoje)" : ""}.`
+              }
+              secondary={
+                showProjectedBalance ? (
+                  <p className="text-foreground text-xs font-medium">
+                    Previsto para {formatDateBR(lastProjectedDate)}:{" "}
+                    {formatCentsBRL(projectedBalanceTotalCents)}
+                  </p>
+                ) : undefined
               }
               icon={<Landmark className="size-4" />}
               valueClassName={
@@ -761,7 +857,7 @@ export default async function DashboardPage({
             <CardContent>
               {summary.transactionCount === 0 ? (
                 <EmptyState
-                  title="Sem movimentações neste período"
+                  title="Sem movimentações realizadas neste período"
                   description="Registre receitas e despesas para acompanhar a evolução mês a mês."
                   action={
                     <Button render={<Link href="/transactions/new" />}>
@@ -839,14 +935,15 @@ export default async function DashboardPage({
         </>
       ) : null}
 
-      {view === "categorias" ? (
+      {analysis.hasStarted && view === "categorias" ? (
         <>
           <Card>
             <CardHeader>
               <CardTitle>Despesas por categoria</CardTitle>
               <CardDescription>
-                {formatCentsBRL(summary.expenseCents)} no período · comparado
-                com {formatDateBR(previousRange.from)} a{" "}
+                {formatCentsBRL(summary.expenseCents)} em despesas realizadas{" "}
+                {range.to > today ? "até hoje" : "no período"} · comparado com{" "}
+                {formatDateBR(previousRange.from)} a{" "}
                 {formatDateBR(previousRange.to)}.
               </CardDescription>
             </CardHeader>
@@ -872,7 +969,8 @@ export default async function DashboardPage({
             <CardHeader>
               <CardTitle>Receitas por categoria</CardTitle>
               <CardDescription>
-                {formatCentsBRL(summary.incomeCents)} no período · comparado com{" "}
+                {formatCentsBRL(summary.incomeCents)} em receitas realizadas{" "}
+                {range.to > today ? "até hoje" : "no período"} · comparado com{" "}
                 {formatDateBR(previousRange.from)} a{" "}
                 {formatDateBR(previousRange.to)}.
               </CardDescription>
@@ -897,32 +995,34 @@ export default async function DashboardPage({
         </>
       ) : null}
 
-      {view === "padroes" ? (
+      {analysis.hasStarted && view === "padroes" ? (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <KpiCard
               label="Gasto médio por dia"
               value={formatCentsBRL(averageDailyExpenseCents)}
-              hint={`${summary.expenseCents > 0 ? "Despesas" : "Sem despesas"} divididas por ${dayCount} dia${
+              hint={`${summary.expenseCents > 0 ? "Despesas realizadas" : "Sem despesas realizadas"} divididas por ${dayCount} dia${
                 dayCount === 1 ? "" : "s"
-              }.`}
+              } decorrido${dayCount === 1 ? "" : "s"}.`}
               icon={<CalendarDays className="size-4" />}
             />
 
             <KpiCard
               label="Dias sem gasto"
               value={`${daysWithoutExpense}`}
-              hint={`De ${dayCount} dia${dayCount === 1 ? "" : "s"} no período.`}
+              hint={`De ${dayCount} dia${dayCount === 1 ? "" : "s"} decorrido${
+                dayCount === 1 ? "" : "s"
+              } no período.`}
               icon={<Receipt className="size-4" />}
             />
 
             <KpiCard
               label="Maior dia de gasto"
-              value={formatCentsBRL(biggestExpenseDay.expenseCents)}
+              value={formatCentsBRL(biggestExpenseDay?.expenseCents ?? 0)}
               hint={
-                biggestExpenseDay.expenseCents > 0
+                biggestExpenseDay && biggestExpenseDay.expenseCents > 0
                   ? formatDateBR(biggestExpenseDay.date)
-                  : "Nenhuma despesa no período."
+                  : "Nenhuma despesa realizada até hoje."
               }
               icon={<ArrowUpRight className="text-destructive size-4" />}
               valueClassName="text-destructive"
@@ -934,14 +1034,20 @@ export default async function DashboardPage({
               <CardTitle>Gastos por dia</CardTitle>
               <CardDescription>
                 {dayCount <= 62
-                  ? "Despesas diárias no período."
-                  : "Períodos longos ficam mais legíveis na evolução mensal."}
+                  ? `Despesas realizadas ${
+                      range.to > today ? "até hoje" : "no período"
+                    }.`
+                  : "Períodos longos ficam mais legíveis na evolução mensal realizada."}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {summary.expenseCents === 0 ? (
                 <EmptyState
-                  title="Sem despesas neste período"
+                  title={
+                    range.to >= today
+                      ? "Sem despesas até hoje"
+                      : "Sem despesas no período"
+                  }
                   description="Registre despesas para ver o comportamento diário."
                   action={
                     <Button render={<Link href="/transactions/new" />}>
@@ -965,13 +1071,18 @@ export default async function DashboardPage({
             <CardHeader>
               <CardTitle>Gasto por dia da semana</CardTitle>
               <CardDescription>
-                Média gasta por ocorrência de cada dia da semana no período.
+                Média realizada por ocorrência de cada dia da semana{" "}
+                {range.to > today ? "até hoje" : "no período"}.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {summary.expenseCents === 0 ? (
                 <EmptyState
-                  title="Sem despesas neste período"
+                  title={
+                    range.to >= today
+                      ? "Sem despesas até hoje"
+                      : "Sem despesas no período"
+                  }
                   description="Registre despesas para comparar os dias da semana."
                   action={
                     <Button render={<Link href="/transactions/new" />}>
@@ -990,7 +1101,8 @@ export default async function DashboardPage({
             <CardHeader>
               <CardTitle>Maiores despesas</CardTitle>
               <CardDescription>
-                Os cinco maiores lançamentos de despesa no período.
+                Os cinco maiores lançamentos de despesa realizados{" "}
+                {range.to > today ? "até hoje" : "no período"}.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1066,8 +1178,8 @@ export default async function DashboardPage({
                       render={
                         <Link
                           href={buildTransactionsHref({
-                            from: range.from,
-                            to: range.to,
+                            from: effectiveRange.from,
+                            to: effectiveRange.to,
                             accountId: activeAccountId,
                             type: "expense",
                             sortBy: "amount",
