@@ -31,6 +31,9 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-11-29 | Comparação com mês-calendário anterior para meses inteiros                  | Intuitivo no caso comum; intervalos personalizados usam janela de mesma duração para comparação justa.                               |
 | 2026-11-29 | Insights determinísticos com limiares explícitos                            | Interpretação sem caixa-preta: mesmas regras para todos e link para conferir os lançamentos que sustentam o texto.                   |
 | 2026-11-29 | Leitura enxuta `listTransactionsForAnalytics`                               | Reduz o payload das análises e mantém a listagem completa separada do dashboard.                                                     |
+| 2026-12-03 | Saldo hoje exclui lançamentos futuros em todas as telas                     | Dashboard e Contas passam a concordar; previstos aparecem separados e rotulados.                                                     |
+| 2026-12-03 | Dashboard, insights e padrões usam somente lançamentos realizados           | Médias, gráficos e comparações refletem o que já aconteceu; previstos ficam em bloco próprio.                                        |
+| 2026-12-03 | Período inteiramente futuro mostra "Período ainda não começou"              | Evita que gráficos zerados sejam interpretados como dados reais.                                                                     |
 
 ## Status da sessão (2026-11-27)
 

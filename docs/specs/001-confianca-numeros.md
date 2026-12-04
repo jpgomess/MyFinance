@@ -3,7 +3,7 @@ title: "001 — Confiança nos números: datas realizadas vs. previstas"
 labels: [ready-for-agent, spec]
 priority: now
 depends_on: []
-status: published
+status: concluída
 issue: 7
 ---
 

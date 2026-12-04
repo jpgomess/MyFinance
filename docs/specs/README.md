@@ -18,7 +18,7 @@ As specs de prioridade `later` (orçamento, recorrências, configurações, perf
 
 | #   | Spec                                                                                            | Issue                                                  | Prioridade | Depende de    | Status    |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ------------- | --------- |
-| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | [#7](https://github.com/jpgomess/MyFinance/issues/7)   | now        | —             | publicada |
+| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | [#7](https://github.com/jpgomess/MyFinance/issues/7)   | now        | —             | concluída |
 | 002 | [Contas e categorias: ciclo de vida seguro e detalhe](002-contas-categorias-ciclo-de-vida.md)   | [#8](https://github.com/jpgomess/MyFinance/issues/8)   | now        | —             | publicada |
 | 003 | [Fundação mobile, acessibilidade e sistema visual](003-fundacao-mobile-acessibilidade.md)       | [#9](https://github.com/jpgomess/MyFinance/issues/9)   | now        | —             | publicada |
 | 004 | [Dashboard: primeira tela, período compacto e leitura dos KPIs](004-dashboard-primeira-tela.md) | [#10](https://github.com/jpgomess/MyFinance/issues/10) | now        | 001, 003      | publicada |
