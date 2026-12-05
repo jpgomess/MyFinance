@@ -10,7 +10,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { todayInBrazil } from "@/lib/domain/dates";
 import { centsToInputValue } from "@/lib/domain/money";
+import { isProjectedTransaction } from "@/lib/domain/period";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listCategories } from "@/lib/repositories/categories";
 import { getTransaction } from "@/lib/repositories/transactions";
@@ -59,7 +61,9 @@ export default async function EditTransactionPage({
     }
   }
   const returnQuery = returnParams.toString();
-  const returnTo = returnQuery ? `/transactions?${returnQuery}` : "/transactions";
+  const returnTo = returnQuery
+    ? `/transactions?${returnQuery}`
+    : "/transactions";
 
   const user = await requireUser();
   const [transaction, accounts, categories] = await Promise.all([
@@ -108,10 +112,11 @@ export default async function EditTransactionPage({
               accountId: transaction.accountId,
               categoryId: transaction.categoryId,
               transferAccountId: transaction.transferAccountId,
+              projected: isProjectedTransaction(transaction, todayInBrazil()),
             }}
             submitLabel="Salvar alterações"
-             cancelHref={returnTo}
-             returnTo={returnTo}
+            cancelHref={returnTo}
+            returnTo={returnTo}
           />
         </CardContent>
       </Card>

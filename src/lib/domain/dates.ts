@@ -86,13 +86,13 @@ export function lastMonthsRange(
   };
 }
 
-/** Do primeiro dia do ano até o fim do mês atual (ano corrente). */
+/** Do primeiro dia do ano até hoje (ano corrente). */
 export function yearToDateRange(now: Date = new Date()): DateRange {
   const today = parseISO(todayInBrazil(now));
 
   return {
     from: toISODate(startOfYear(today)),
-    to: toISODate(endOfMonth(today)),
+    to: toISODate(today),
   };
 }
 

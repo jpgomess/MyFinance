@@ -40,10 +40,23 @@ describe("datas", () => {
     });
   });
 
-  it("calcula o ano corrente até o fim do mês atual", () => {
+  it("calcula o ano corrente até hoje", () => {
     expect(yearToDateRange(new Date("2026-11-26T15:00:00Z"))).toEqual({
       from: "2026-01-01",
-      to: "2026-11-30",
+      to: "2026-11-26",
+    });
+  });
+
+  it("distingue ano até agora dos últimos 12 meses em dezembro", () => {
+    const now = new Date("2026-12-05T15:00:00Z");
+
+    expect(yearToDateRange(now)).toEqual({
+      from: "2026-01-01",
+      to: "2026-12-05",
+    });
+    expect(lastMonthsRange(12, now)).toEqual({
+      from: "2026-01-01",
+      to: "2026-12-31",
     });
   });
 });

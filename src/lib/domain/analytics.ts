@@ -305,6 +305,12 @@ export function buildWeekdayBreakdown(
       continue;
     }
 
+    // Defensivo: só conta lançamentos dentro do intervalo recebido, mesmo que
+    // o chamador passe um conjunto maior.
+    if (transaction.date < range.from || transaction.date > range.to) {
+      continue;
+    }
+
     const point = points[getDay(parseISO(transaction.date))];
 
     point.totalCents += transaction.amountCents;

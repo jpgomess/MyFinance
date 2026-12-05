@@ -18,13 +18,16 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { calculateAccountBalances } from "@/lib/domain/balances";
+import { todayInBrazil } from "@/lib/domain/dates";
 import { centsToInputValue, formatCentsBRL } from "@/lib/domain/money";
+import { splitTransactionsByRealized, totalBalance } from "@/lib/domain/period";
 import { listAccounts } from "@/lib/repositories/accounts";
 import { listAllTransactions } from "@/lib/repositories/transactions";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/validation/account";
@@ -35,6 +38,14 @@ import { EditAccountModalButton } from "./edit-modal";
 export const metadata: Metadata = {
   title: "Contas",
 };
+
+function formatSignedCents(value: number): string {
+  if (value === 0) {
+    return "—";
+  }
+
+  return `${value > 0 ? "+" : "−"}${formatCentsBRL(Math.abs(value))}`;
+}
 
 export default async function AccountsPage({
   searchParams,
@@ -47,7 +58,24 @@ export default async function AccountsPage({
     listAccounts(user.id),
     listAllTransactions(user.id),
   ]);
-  const balances = calculateAccountBalances(accounts, transactions);
+  const today = todayInBrazil();
+  const { realized, projected } = splitTransactionsByRealized(
+    transactions,
+    today,
+  );
+  const balances = calculateAccountBalances(accounts, realized);
+  const projectedBalances = calculateAccountBalances(accounts, transactions);
+  const projectedDeltas = new Map(
+    accounts.map((account) => [
+      account.id,
+      (projectedBalances.get(account.id) ?? 0) -
+        (balances.get(account.id) ?? 0),
+    ]),
+  );
+  const totalTodayCents = totalBalance(balances);
+  const totalProjectedDeltaCents =
+    totalBalance(projectedBalances) - totalTodayCents;
+  const hasProjected = projected.length > 0;
   const accountIdsWithTransactions = new Set(
     transactions.flatMap((transaction) => [
       transaction.accountId,
@@ -59,7 +87,7 @@ export default async function AccountsPage({
     <div className="space-y-6">
       <PageHeader
         title="Contas"
-        description="Contas correntes, cartões, carteiras e investimentos. O saldo é calculado a partir do saldo inicial e dos lançamentos."
+        description="Contas correntes, cartões, carteiras e investimentos. O saldo hoje considera apenas lançamentos com data até hoje; lançamentos futuros aparecem como previstos."
         action={
           <Button render={<Link href="/accounts/new" />}>
             <Plus />
@@ -94,7 +122,14 @@ export default async function AccountsPage({
             <CardTitle>Suas contas</CardTitle>
             <CardDescription>
               {accounts.length} conta{accounts.length === 1 ? "" : "s"} · saldo
-              calculado com todos os lançamentos
+              hoje calculado com lançamentos até hoje
+              {hasProjected
+                ? ` · ${projected.length} lançamento${
+                    projected.length === 1 ? "" : "s"
+                  } previsto${projected.length === 1 ? "" : "s"} não entra${
+                    projected.length === 1 ? "" : "m"
+                  } no saldo hoje`
+                : ""}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -104,13 +139,17 @@ export default async function AccountsPage({
                   <TableHead>Conta</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead className="text-right">Saldo inicial</TableHead>
-                  <TableHead className="text-right">Saldo atual</TableHead>
+                  <TableHead className="text-right">Saldo hoje</TableHead>
+                  {hasProjected ? (
+                    <TableHead className="text-right">Previsto</TableHead>
+                  ) : null}
                   <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {accounts.map((account) => {
                   const balance = balances.get(account.id) ?? 0;
+                  const projectedDelta = projectedDeltas.get(account.id) ?? 0;
 
                   return (
                     <TableRow key={account.id}>
@@ -132,6 +171,11 @@ export default async function AccountsPage({
                       >
                         {formatCentsBRL(balance)}
                       </TableCell>
+                      {hasProjected ? (
+                        <TableCell className="text-right tabular-nums">
+                          {formatSignedCents(projectedDelta)}
+                        </TableCell>
+                      ) : null}
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           <EditAccountModalButton
@@ -165,6 +209,24 @@ export default async function AccountsPage({
                   );
                 })}
               </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={3}>Patrimônio líquido hoje</TableCell>
+                  <TableCell
+                    className={`text-right font-medium tabular-nums ${
+                      totalTodayCents < 0 ? "text-destructive" : ""
+                    }`}
+                  >
+                    {formatCentsBRL(totalTodayCents)}
+                  </TableCell>
+                  {hasProjected ? (
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {formatSignedCents(totalProjectedDeltaCents)}
+                    </TableCell>
+                  ) : null}
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
             </Table>
           </CardContent>
         </Card>

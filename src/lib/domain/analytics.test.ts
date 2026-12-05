@@ -261,6 +261,36 @@ describe("buildWeekdayBreakdown", () => {
     });
     expect(weekdays[0]).toMatchObject({ totalCents: 0, averageCents: 0 });
   });
+
+  it("ignora lançamentos fora do intervalo recebido", () => {
+    const weekdays = buildWeekdayBreakdown(
+      [
+        transaction({
+          type: "expense",
+          amountCents: 10000,
+          categoryId: "food",
+          date: "2026-10-31",
+        }),
+        transaction({
+          type: "expense",
+          amountCents: 5000,
+          categoryId: "food",
+          date: "2026-11-03",
+        }),
+        transaction({
+          type: "expense",
+          amountCents: 20000,
+          categoryId: "food",
+          date: "2026-12-04",
+        }),
+      ],
+      { from: "2026-11-01", to: "2026-11-07" },
+    );
+
+    expect(weekdays.reduce((total, day) => total + day.totalCents, 0)).toBe(
+      5000,
+    );
+  });
 });
 
 describe("topTransactions", () => {
