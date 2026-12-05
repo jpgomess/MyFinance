@@ -193,6 +193,17 @@ declare
   v_user_id uuid := (select auth.uid());
   v_moved integer := 0;
 begin
+  -- Arquivar é idempotente: repetir a operação não move lançamentos de novo.
+  if exists (
+    select 1
+    from public.accounts
+    where id = p_account_id
+      and user_id = v_user_id
+      and archived_at is not null
+  ) then
+    return 0;
+  end if;
+
   if not exists (
     select 1
     from public.accounts
@@ -200,7 +211,7 @@ begin
       and user_id = v_user_id
       and archived_at is null
   ) then
-    raise exception 'Conta não encontrada ou já arquivada.'
+    raise exception 'Conta não encontrada.'
       using errcode = 'P0002';
   end if;
 
@@ -375,6 +386,17 @@ declare
   v_user_id uuid := (select auth.uid());
   v_moved integer := 0;
 begin
+  -- Mesclar/arquivar é idempotente: repetir não move lançamentos de novo.
+  if exists (
+    select 1
+    from public.categories
+    where id = p_category_id
+      and user_id = v_user_id
+      and archived_at is not null
+  ) then
+    return 0;
+  end if;
+
   if not exists (
     select 1
     from public.categories
@@ -382,7 +404,7 @@ begin
       and user_id = v_user_id
       and archived_at is null
   ) then
-    raise exception 'Categoria não encontrada ou já arquivada.'
+    raise exception 'Categoria não encontrada.'
       using errcode = 'P0002';
   end if;
 

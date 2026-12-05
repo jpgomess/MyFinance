@@ -62,9 +62,22 @@ export default async function CategoriesPage({
   const usage = buildCategoryUsage(transactions, today);
   const typeTotals = new Map<CategoryType, number>();
 
-  for (const category of [...activeCategories, ...archivedCategories]) {
+  for (const category of activeCategories) {
     const total = usage.get(category.id)?.totalCents ?? 0;
     typeTotals.set(category.type, (typeTotals.get(category.type) ?? 0) + total);
+  }
+
+  const transactionCounts = new Map<string, number>();
+
+  for (const transaction of transactions) {
+    if (!transaction.categoryId) {
+      continue;
+    }
+
+    transactionCounts.set(
+      transaction.categoryId,
+      (transactionCounts.get(transaction.categoryId) ?? 0) + 1,
+    );
   }
 
   const hasCategories =
@@ -72,6 +85,10 @@ export default async function CategoriesPage({
 
   function usageFor(categoryId: string) {
     return usage.get(categoryId) ?? { count: 0, totalCents: 0 };
+  }
+
+  function transactionCountFor(categoryId: string) {
+    return transactionCounts.get(categoryId) ?? 0;
   }
 
   return (
@@ -175,10 +192,10 @@ export default async function CategoriesPage({
                                   </span>
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">
-                                  {categoryUsage.count}
+                                  {transactionCountFor(category.id)}
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">
-                                  {categoryUsage.count > 0
+                                  {categoryUsage.totalCents > 0
                                     ? formatCentsBRL(categoryUsage.totalCents)
                                     : "—"}
                                 </TableCell>
@@ -195,7 +212,9 @@ export default async function CategoriesPage({
                                         color: category.color,
                                         isDefault: category.isDefault,
                                       }}
-                                      lockType={categoryUsage.count > 0}
+                                      lockType={
+                                        transactionCountFor(category.id) > 0
+                                      }
                                     />
                                     <ArchiveCategoryButton
                                       category={{
@@ -214,8 +233,11 @@ export default async function CategoriesPage({
                                           name: target.name,
                                         }))}
                                       usage={categoryUsage}
+                                      transactionCount={transactionCountFor(
+                                        category.id,
+                                      )}
                                     />
-                                    {categoryUsage.count === 0 ? (
+                                    {transactionCountFor(category.id) === 0 ? (
                                       <ConfirmDeleteForm
                                         action={deleteCategoryAction}
                                         id={category.id}
@@ -283,10 +305,10 @@ export default async function CategoriesPage({
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {categoryUsage.count}
+                            {transactionCountFor(category.id)}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {categoryUsage.count > 0
+                            {categoryUsage.totalCents > 0
                               ? formatCentsBRL(categoryUsage.totalCents)
                               : "—"}
                           </TableCell>
@@ -308,7 +330,7 @@ export default async function CategoriesPage({
                                   <span className="sr-only">Reativar</span>
                                 </Button>
                               </form>
-                              {categoryUsage.count === 0 ? (
+                              {transactionCountFor(category.id) === 0 ? (
                                 <ConfirmDeleteForm
                                   action={deleteCategoryAction}
                                   id={category.id}

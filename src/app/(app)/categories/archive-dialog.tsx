@@ -14,10 +14,12 @@ export function ArchiveCategoryButton({
   category,
   targetOptions,
   usage,
+  transactionCount,
 }: {
   category: { id: string; name: string; type: CategoryType };
   targetOptions: Array<{ id: string; name: string }>;
   usage: { count: number; totalCents: number };
+  transactionCount: number;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
@@ -67,12 +69,12 @@ export function ArchiveCategoryButton({
                       </h2>
                       <p className="text-muted-foreground text-sm">
                         &quot;{category.name}&quot; sai das listas e seletores.
-                        {usage.count > 0
-                          ? ` Ela tem ${usage.count} lançamento${
-                              usage.count === 1 ? "" : "s"
-                            } (${formatCentsBRL(
+                        {transactionCount > 0
+                          ? ` Ela tem ${transactionCount} lançamento${
+                              transactionCount === 1 ? "" : "s"
+                            } no histórico; os realizados somam ${formatCentsBRL(
                               usage.totalCents,
-                            )}) que continuam preservados.`
+                            )}. Todos continuam preservados.`
                           : " Ela não tem lançamentos."}
                       </p>
                     </div>
@@ -86,7 +88,7 @@ export function ArchiveCategoryButton({
                     </button>
                   </div>
 
-                  {usage.count > 0 && targetOptions.length > 0 ? (
+                  {transactionCount > 0 && targetOptions.length > 0 ? (
                     <div className="space-y-2">
                       <label
                         htmlFor={`merge-into-category-${category.id}`}
