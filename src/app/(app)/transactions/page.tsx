@@ -168,12 +168,18 @@ export default async function TransactionsPage({
     sortBy,
     sortDir,
   };
+  // Arquivadas continuam disponíveis para edição e nomes históricos, mas não
+  // aparecem como opção de filtro.
   const [accounts, categories, transactions, totalCount] = await Promise.all([
-    listAccounts(user.id),
-    listCategories(user.id),
+    listAccounts(user.id, { archived: "all" }),
+    listCategories(user.id, { archived: "all" }),
     listTransactions(user.id, { ...baseFilters, page: currentPage, pageSize }),
     countTransactions(user.id, baseFilters),
   ]);
+  const filterAccounts = accounts.filter((account) => !account.archivedAt);
+  const filterCategories = categories.filter(
+    (category) => !category.archivedAt,
+  );
 
   return (
     <div className="space-y-6">
@@ -259,7 +265,7 @@ export default async function TransactionsPage({
                 className={selectClassName}
               >
                 <option value="">Todas</option>
-                {accounts.map((account) => (
+                {filterAccounts.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.name}
                   </option>
@@ -278,7 +284,7 @@ export default async function TransactionsPage({
                 className={selectClassName}
               >
                 <option value="">Todas</option>
-                {categories.map((category) => (
+                {filterCategories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
                   </option>
@@ -640,17 +646,25 @@ export default async function TransactionsPage({
                               projected,
                             }}
                             accounts={accounts.map(
-                              ({ id: accountId, name }) => ({
+                              ({ id: accountId, name, archivedAt }) => ({
                                 id: accountId,
                                 name,
+                                archivedAt,
                               }),
                             )}
                             categories={categories.map(
-                              ({ id: categoryId, name, type, color }) => ({
+                              ({
                                 id: categoryId,
                                 name,
                                 type,
                                 color,
+                                archivedAt,
+                              }) => ({
+                                id: categoryId,
+                                name,
+                                type,
+                                color,
+                                archivedAt,
                               }),
                             )}
                           />
