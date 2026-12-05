@@ -27,6 +27,7 @@ export type Account = {
   name: string;
   type: AccountType;
   initialBalanceCents: number;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -38,6 +39,7 @@ export type Category = {
   type: CategoryType;
   color: string;
   isDefault: boolean;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
