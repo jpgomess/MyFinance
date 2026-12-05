@@ -15,6 +15,7 @@ type CategoryFormDefaults = {
   name: string;
   type: string;
   color: string;
+  isDefault?: boolean;
 };
 
 export function EditCategoryModalButton({

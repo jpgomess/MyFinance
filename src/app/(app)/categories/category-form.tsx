@@ -8,6 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 import { initialActionState, type ActionState } from "@/lib/action-state";
+import {
+  CATEGORY_COLORS,
+  DEFAULT_CATEGORY_COLOR,
+} from "@/lib/domain/category-palette";
 import { CATEGORY_TYPES } from "@/lib/domain/types";
 import { CATEGORY_TYPE_LABELS } from "@/lib/validation/category";
 
@@ -29,6 +33,7 @@ export function CategoryForm({
     name: string;
     type: string;
     color: string;
+    isDefault?: boolean;
   };
   submitLabel: string;
   lockType?: boolean;
@@ -37,6 +42,10 @@ export function CategoryForm({
   onSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
+  const selectedColor =
+    CATEGORY_COLORS.find(
+      (color) => color.value === defaultValues?.color.toLowerCase(),
+    )?.value ?? DEFAULT_CATEGORY_COLOR;
 
   useEffect(() => {
     if (state.status === "success" && onSuccess) {
@@ -103,26 +112,48 @@ export function CategoryForm({
         ))}
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="color">Cor</Label>
-        <div className="flex items-center gap-3">
-          <input
-            id="color"
-            name="color"
-            type="color"
-            defaultValue={defaultValues?.color ?? "#64748b"}
-            className="border-input bg-background size-10 cursor-pointer rounded-lg border p-1"
-          />
-          <p className="text-muted-foreground text-xs">
-            Usada para identificar a categoria no dashboard.
-          </p>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Cor</legend>
+        <div className="flex flex-wrap gap-2.5">
+          {CATEGORY_COLORS.map((color) => (
+            <label
+              key={color.value}
+              className="focus-within:ring-ring relative flex cursor-pointer items-center justify-center rounded-full focus-within:ring-2 focus-within:ring-offset-2"
+              title={color.label}
+            >
+              <input
+                type="radio"
+                name="color"
+                value={color.value}
+                defaultChecked={color.value === selectedColor}
+                className="peer sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className="ring-foreground/10 peer-checked:ring-ring peer-checked:ring-offset-background size-8 rounded-full ring-1 transition peer-checked:ring-2 peer-checked:ring-offset-2"
+                style={{ backgroundColor: color.value }}
+              />
+              <span className="sr-only">{color.label}</span>
+            </label>
+          ))}
         </div>
+        <p className="text-muted-foreground text-xs">
+          Paleta curada para leitura consistente nos temas claro e escuro. O
+          violeta fica reservado ao saldo acumulado.
+        </p>
         {state.fieldErrors?.color?.map((message) => (
           <p key={message} className="text-destructive text-sm" role="alert">
             {message}
           </p>
         ))}
-      </div>
+      </fieldset>
+
+      {defaultValues?.isDefault ? (
+        <p className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-sm">
+          Categoria padrão criada no cadastro. Você pode editá-la; o selo
+          &quot;Padrão&quot; aparece apenas aqui, na edição.
+        </p>
+      ) : null}
 
       {state.status === "error" && state.message ? (
         <p

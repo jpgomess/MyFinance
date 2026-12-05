@@ -67,6 +67,7 @@ export default async function EditCategoryPage({
               name: category.name,
               type: category.type,
               color: category.color,
+              isDefault: category.isDefault,
             }}
           />
         </CardContent>

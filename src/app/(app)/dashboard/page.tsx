@@ -327,7 +327,8 @@ export default async function DashboardPage({
     previousTransactions,
     allTransactions,
   ] = await Promise.all([
-    listCategories(user.id),
+    // Categorias arquivadas continuam nomeando lançamentos históricos.
+    listCategories(user.id, { archived: "all" }),
     listTransactionsForAnalytics(user.id, {
       from: range.from,
       to: range.to,
