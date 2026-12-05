@@ -16,20 +16,20 @@ As specs de prioridade `later` (orçamento, recorrências, configurações, perf
 
 ## Índice
 
-| #   | Spec                                                                                            | Issue                                                  | Prioridade | Depende de    | Status    |
-| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ------------- | --------- |
-| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | [#7](https://github.com/jpgomess/MyFinance/issues/7)   | now        | —             | concluída |
-| 002 | [Contas e categorias: ciclo de vida seguro e detalhe](002-contas-categorias-ciclo-de-vida.md)   | [#8](https://github.com/jpgomess/MyFinance/issues/8)   | now        | —             | publicada |
-| 003 | [Fundação mobile, acessibilidade e sistema visual](003-fundacao-mobile-acessibilidade.md)       | [#9](https://github.com/jpgomess/MyFinance/issues/9)   | now        | —             | publicada |
-| 004 | [Dashboard: primeira tela, período compacto e leitura dos KPIs](004-dashboard-primeira-tela.md) | [#10](https://github.com/jpgomess/MyFinance/issues/10) | now        | 001, 003      | publicada |
-| 005 | [Lançamentos: entrada rápida e lista mobile](005-lancamentos-entrada-rapida-lista.md)           | [#11](https://github.com/jpgomess/MyFinance/issues/11) | next       | 003           | publicada |
-| 006 | [Importação OFX assistida](006-importacao-ofx-assistida.md)                                     | [#12](https://github.com/jpgomess/MyFinance/issues/12) | next       | 005           | publicada |
-| 007 | [Gráficos: paleta única e leitura acessível](007-graficos-paleta-acessivel.md)                  | [#13](https://github.com/jpgomess/MyFinance/issues/13) | next       | 001, 003      | publicada |
-| 008 | [Autenticação, onboarding e confiança](008-auth-onboarding-confianca.md)                        | [#14](https://github.com/jpgomess/MyFinance/issues/14) | next       | 003           | publicada |
-| 009 | [Orçamento por categoria](009-orcamento-por-categoria.md)                                       | [#15](https://github.com/jpgomess/MyFinance/issues/15) | later      | 001, 007      | publicada |
-| 010 | [Recorrências e próximas cobranças](010-recorrencias-proximas-cobrancas.md)                     | [#16](https://github.com/jpgomess/MyFinance/issues/16) | later      | 001           | publicada |
-| 011 | [Configurações, portabilidade e descoberta](011-configuracoes-portabilidade-descoberta.md)      | [#17](https://github.com/jpgomess/MyFinance/issues/17) | later      | 002, 003, 008 | publicada |
-| 012 | [Performance e escala do dashboard](012-performance-escala-dashboard.md)                        | [#18](https://github.com/jpgomess/MyFinance/issues/18) | later      | 001, 004      | publicada |
+| #   | Spec                                                                                            | Issue                                                  | Prioridade | Depende de    | Status       |
+| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ------------- | ------------ |
+| 001 | [Confiança nos números: datas realizadas vs. previstas](001-confianca-numeros.md)               | [#7](https://github.com/jpgomess/MyFinance/issues/7)   | now        | —             | concluída    |
+| 002 | [Contas e categorias: ciclo de vida seguro e detalhe](002-contas-categorias-ciclo-de-vida.md)   | [#8](https://github.com/jpgomess/MyFinance/issues/8)   | now        | —             | implementada |
+| 003 | [Fundação mobile, acessibilidade e sistema visual](003-fundacao-mobile-acessibilidade.md)       | [#9](https://github.com/jpgomess/MyFinance/issues/9)   | now        | —             | publicada    |
+| 004 | [Dashboard: primeira tela, período compacto e leitura dos KPIs](004-dashboard-primeira-tela.md) | [#10](https://github.com/jpgomess/MyFinance/issues/10) | now        | 001, 003      | publicada    |
+| 005 | [Lançamentos: entrada rápida e lista mobile](005-lancamentos-entrada-rapida-lista.md)           | [#11](https://github.com/jpgomess/MyFinance/issues/11) | next       | 003           | publicada    |
+| 006 | [Importação OFX assistida](006-importacao-ofx-assistida.md)                                     | [#12](https://github.com/jpgomess/MyFinance/issues/12) | next       | 005           | publicada    |
+| 007 | [Gráficos: paleta única e leitura acessível](007-graficos-paleta-acessivel.md)                  | [#13](https://github.com/jpgomess/MyFinance/issues/13) | next       | 001, 003      | publicada    |
+| 008 | [Autenticação, onboarding e confiança](008-auth-onboarding-confianca.md)                        | [#14](https://github.com/jpgomess/MyFinance/issues/14) | next       | 003           | publicada    |
+| 009 | [Orçamento por categoria](009-orcamento-por-categoria.md)                                       | [#15](https://github.com/jpgomess/MyFinance/issues/15) | later      | 001, 007      | publicada    |
+| 010 | [Recorrências e próximas cobranças](010-recorrencias-proximas-cobrancas.md)                     | [#16](https://github.com/jpgomess/MyFinance/issues/16) | later      | 001           | publicada    |
+| 011 | [Configurações, portabilidade e descoberta](011-configuracoes-portabilidade-descoberta.md)      | [#17](https://github.com/jpgomess/MyFinance/issues/17) | later      | 002, 003, 008 | publicada    |
+| 012 | [Performance e escala do dashboard](012-performance-escala-dashboard.md)                        | [#18](https://github.com/jpgomess/MyFinance/issues/18) | later      | 001, 004      | publicada    |
 
 ## Ordem de execução sugerida
 

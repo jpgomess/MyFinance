@@ -34,6 +34,9 @@ Legenda: `[ ]` todo · `[~]` em andamento · `[x]` concluído
 | 2026-12-03 | Saldo hoje exclui lançamentos futuros em todas as telas                     | Dashboard e Contas passam a concordar; previstos aparecem separados e rotulados.                                                     |
 | 2026-12-03 | Dashboard, insights e padrões usam somente lançamentos realizados           | Médias, gráficos e comparações refletem o que já aconteceu; previstos ficam em bloco próprio.                                        |
 | 2026-12-03 | Período inteiramente futuro mostra "Período ainda não começou"              | Evita que gráficos zerados sejam interpretados como dados reais.                                                                     |
+| 2026-12-05 | Arquivar substitui excluir em contas/categorias com histórico               | Preserva saldos e relatórios; exclusão definitiva fica restrita a entidades sem lançamentos (ADR-0001).                              |
+| 2026-12-05 | Mover + arquivar e mesclar + arquivar rodam em RPC atômica                  | Evita estado parcial se mover lançamentos falhar depois de arquivar, ou vice-versa.                                                  |
+| 2026-12-05 | Paleta curada de categorias, sem violeta                                    | O violeta fica reservado ao saldo acumulado; cores nomeadas mantêm leitura consistente nos temas claro e escuro.                     |
 
 ## Status da sessão (2026-11-27)
 
@@ -202,8 +205,11 @@ migration: tudo é calculado a partir dos lançamentos existentes.
 ### C1. Listagem de contas
 
 - [x] Lista com nome, tipo, saldo inicial e saldo calculado.
+- [x] Ícone por tipo de conta e link para o detalhe da conta.
+- [x] Patrimônio líquido realizado no topo, separado do previsto.
+- [x] Seção separada de contas arquivadas, com reativação.
 - [x] Estado vazio orienta criar a primeira conta.
-- **Aceite:** saldo exibido respeita lançamentos e transferências; usuário só vê suas contas.
+- **Aceite:** saldo exibido respeita lançamentos e transferências; usuário só vê suas contas; arquivadas ficam fora do patrimônio e dos seletores.
 
 ### C2. Criar/editar conta
 
@@ -213,22 +219,35 @@ migration: tudo é calculado a partir dos lançamentos existentes.
 
 ### C3. Excluir conta
 
-- [x] Exclusão permitida apenas sem lançamentos; erro explicativo caso contrário.
-- **Aceite:** conta vazia é removida; conta com histórico permanece.
+- [x] Arquivar preserva lançamentos e remove a conta das listas e seletores.
+- [x] Exclusão definitiva permitida apenas sem lançamentos; erro explicativo caso contrário.
+- [x] Mover lançamentos para outra conta antes de arquivar, com validação de destino e transferências.
+- **Aceite:** conta vazia pode ser removida; conta com histórico é arquivada, nunca apagada.
+
+### C3b. Detalhe da conta
+
+- [x] Saldo hoje, previsto, evolução mensal e participação no patrimônio.
+- [x] Lançamentos da conta com link para a lista filtrada.
+- [x] Fatura atual do cartão (despesas realizadas no mês) separada do saldo.
+- **Aceite:** números do detalhe conferem com Contas e com a lista filtrada.
 
 ## Categorias
 
 ### C4. Listagem e criação
 
 - [x] Categorias agrupadas por tipo, com cor.
-- [x] Formulário de criação com nome, tipo e cor.
-- **Aceite:** categorias padrão aparecem no primeiro acesso; não permite nome duplicado do mesmo tipo.
+- [x] Formulário de criação com nome, tipo e paleta curada de cores.
+- [x] Lista mostra uso, total realizado e participação por categoria.
+- [x] Selo “Padrão” aparece apenas no formulário de edição.
+- **Aceite:** categorias padrão aparecem no primeiro acesso; não permite nome duplicado do mesmo tipo; nenhuma cor da paleta usa violeta.
 
-### C5. Edição e exclusão
+### C5. Edição, mesclagem e arquivamento
 
 - [x] Edição de nome/cor; tipo imutável se houver lançamentos.
-- [x] Exclusão bloqueada quando houver lançamentos.
-- **Aceite:** alterações refletem na lista e nos lançamentos; exclusão insegura é bloqueada.
+- [x] Arquivar preserva lançamentos e remove a categoria das listas e seletores.
+- [x] Mesclar move os lançamentos para outra categoria do mesmo tipo e arquiva a origem.
+- [x] Exclusão definitiva bloqueada quando houver lançamentos.
+- **Aceite:** alterações refletem na lista e nos lançamentos; exclusão insegura é bloqueada; seção de arquivadas permite reativar.
 
 ## Lançamentos
 
