@@ -18,14 +18,23 @@ import { TRANSACTION_TYPE_LABELS } from "@/lib/validation/transaction";
 const selectClassName =
   "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
 
-type AccountOption = { id: string; name: string };
+type AccountOption = {
+  id: string;
+  name: string;
+  archivedAt?: string | null;
+};
 
 type CategoryOption = {
   id: string;
   name: string;
   type: CategoryType;
   color: string;
+  archivedAt?: string | null;
 };
+
+function archivedSuffix(archivedAt?: string | null): string {
+  return archivedAt ? " (arquivada)" : "";
+}
 
 export type TransactionFormDefaults = {
   id?: string;
@@ -198,8 +207,16 @@ export function TransactionForm({
             Selecione uma conta
           </option>
           {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
+            <option
+              key={account.id}
+              value={account.id}
+              disabled={
+                Boolean(account.archivedAt) &&
+                account.id !== defaultValues.accountId
+              }
+            >
               {account.name}
+              {archivedSuffix(account.archivedAt)}
             </option>
           ))}
         </select>
@@ -225,8 +242,16 @@ export function TransactionForm({
               Selecione a conta de destino
             </option>
             {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
+              <option
+                key={account.id}
+                value={account.id}
+                disabled={
+                  Boolean(account.archivedAt) &&
+                  account.id !== defaultValues.transferAccountId
+                }
+              >
                 {account.name}
+                {archivedSuffix(account.archivedAt)}
               </option>
             ))}
           </select>
@@ -252,8 +277,16 @@ export function TransactionForm({
               Selecione uma categoria
             </option>
             {categoryOptions.map((category) => (
-              <option key={category.id} value={category.id}>
+              <option
+                key={category.id}
+                value={category.id}
+                disabled={
+                  Boolean(category.archivedAt) &&
+                  category.id !== defaultValues.categoryId
+                }
+              >
                 {category.name}
+                {archivedSuffix(category.archivedAt)}
               </option>
             ))}
           </select>

@@ -68,8 +68,8 @@ export default async function EditTransactionPage({
   const user = await requireUser();
   const [transaction, accounts, categories] = await Promise.all([
     getTransaction(user.id, id),
-    listAccounts(user.id),
-    listCategories(user.id),
+    listAccounts(user.id, { archived: "all" }),
+    listCategories(user.id, { archived: "all" }),
   ]);
 
   if (!transaction) {
@@ -91,16 +91,18 @@ export default async function EditTransactionPage({
         <CardContent>
           <TransactionForm
             action={updateTransactionAction}
-            accounts={accounts.map(({ id: accountId, name }) => ({
+            accounts={accounts.map(({ id: accountId, name, archivedAt }) => ({
               id: accountId,
               name,
+              archivedAt,
             }))}
             categories={categories.map(
-              ({ id: categoryId, name, type, color }) => ({
+              ({ id: categoryId, name, type, color, archivedAt }) => ({
                 id: categoryId,
                 name,
                 type,
                 color,
+                archivedAt,
               }),
             )}
             defaultValues={{

@@ -10,20 +10,29 @@ import {
 } from "@/lib/action-state";
 import { requireUser } from "@/lib/auth";
 import {
+  archiveAccount,
   createAccount,
   deleteAccount,
+  restoreAccount,
   updateAccount,
 } from "@/lib/repositories/accounts";
 import { accountIdSchema, accountInputSchema } from "@/lib/validation/account";
-import { deleteTransactionsByAccount } from "@/lib/repositories/transactions";
 
 function accountErrorMessage(error: unknown): string {
   if (isDatabaseError(error) && error.code === "23503") {
-    return "Não é possível excluir uma conta com lançamentos. Exclua ou mova os lançamentos primeiro.";
+    return "Não é possível excluir uma conta com lançamentos. Arquive-a para preservar o histórico.";
   }
 
   if (isDatabaseError(error) && error.code === "23514") {
-    return "Os dados da conta são inválidos.";
+    return "Não é possível mover os lançamentos: há uma transferência entre as contas escolhidas.";
+  }
+
+  if (isDatabaseError(error) && error.code === "22023") {
+    return "Escolha uma conta de destino ativa e diferente da origem.";
+  }
+
+  if (isDatabaseError(error) && error.code === "23505") {
+    return "Já existe uma conta com esse nome.";
   }
 
   return "Não foi possível salvar a conta. Tente novamente.";
@@ -35,6 +44,10 @@ function parseFormData(formData: FormData) {
     type: formData.get("type"),
     initialBalance: formData.get("initialBalance"),
   };
+}
+
+function redirectWithMessage(message: string): never {
+  redirect(`/accounts?notice=${encodeURIComponent(message)}`);
 }
 
 export async function createAccountAction(
@@ -100,27 +113,76 @@ export async function updateAccountAction(
   redirect("/accounts");
 }
 
-export async function deleteAccountAction(formData: FormData): Promise<void> {
-  const user = await requireUser();
+export async function archiveAccountAction(formData: FormData): Promise<void> {
+  await requireUser();
   const id = accountIdSchema.safeParse(formData.get("id"));
 
   if (!id.success) {
-    redirect("/accounts?error=Conta+inv%C3%A1lida.");
+    redirectWithMessage("Conta inválida.");
   }
 
-  try {
-    await deleteTransactionsByAccount(user.id, id.data);
-    await deleteAccount(user.id, id.data);
-  } catch (error) {
-    const message =
-      isDatabaseError(error) && error.code === "23503"
-        ? "Não é possível excluir a conta porque ela ainda possui lançamentos."
-        : "Não foi possível excluir a conta.";
+  const rawMoveTo = formData.get("moveToAccountId");
+  const moveTo = accountIdSchema.safeParse(
+    typeof rawMoveTo === "string" && rawMoveTo ? rawMoveTo : null,
+  );
 
-    redirect(`/accounts?error=${encodeURIComponent(message)}`);
+  if (typeof rawMoveTo === "string" && rawMoveTo && !moveTo.success) {
+    redirectWithMessage("Conta de destino inválida.");
+  }
+
+  let moved = 0;
+
+  try {
+    moved = await archiveAccount(id.data, moveTo.success ? moveTo.data : null);
+  } catch (error) {
+    redirectWithMessage(accountErrorMessage(error));
   }
 
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
-  redirect("/accounts");
+  revalidatePath("/transactions");
+
+  redirectWithMessage(
+    moved > 0
+      ? `Conta arquivada. ${moved} lançamento${moved === 1 ? "" : "s"} movido${moved === 1 ? "" : "s"}.`
+      : "Conta arquivada. O histórico continua preservado.",
+  );
+}
+
+export async function restoreAccountAction(formData: FormData): Promise<void> {
+  await requireUser();
+  const id = accountIdSchema.safeParse(formData.get("id"));
+
+  if (!id.success) {
+    redirectWithMessage("Conta inválida.");
+  }
+
+  try {
+    await restoreAccount(id.data);
+  } catch {
+    redirectWithMessage("Não foi possível reativar a conta.");
+  }
+
+  revalidatePath("/accounts");
+  revalidatePath("/dashboard");
+  redirectWithMessage("Conta reativada.");
+}
+
+export async function deleteAccountAction(formData: FormData): Promise<void> {
+  await requireUser();
+  const id = accountIdSchema.safeParse(formData.get("id"));
+
+  if (!id.success) {
+    redirectWithMessage("Conta inválida.");
+  }
+
+  try {
+    await deleteAccount(id.data);
+  } catch (error) {
+    redirectWithMessage(accountErrorMessage(error));
+  }
+
+  revalidatePath("/accounts");
+  revalidatePath("/dashboard");
+  redirectWithMessage("Conta excluída definitivamente.");
 }

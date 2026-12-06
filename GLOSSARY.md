@@ -24,6 +24,28 @@ Projeção do saldo das contas depois de aplicar os lançamentos previstos até 
 
 Receitas menos despesas realizadas em um período. Transferências não entram no resultado.
 
+### Patrimônio líquido
+
+Soma dos saldos hoje de todas as contas ativas. Contas arquivadas ficam fora do patrimônio atual e aparecem apenas no histórico. Transferências entre contas próprias não alteram o total.
+
+### Fatura atual
+
+Soma das despesas realizadas de uma conta do tipo cartão de crédito no mês corrente. É uma leitura derivada, separada do saldo da conta; transferências e lançamentos previstos não entram.
+
+## Ciclo de vida
+
+### Arquivar / Arquivada
+
+Tirar uma conta ou categoria das listas, seletores e do patrimônio atual sem apagar lançamentos. O histórico continua visível e os nomes continuam aparecendo em relatórios antigos. Reativar devolve a entidade ao uso normal.
+
+### Exclusão definitiva
+
+Remoção permanente de uma conta ou categoria **sem lançamentos**. Nunca é oferecida quando existe histórico; nesse caso, o caminho é arquivar.
+
+### Mesclar categorias
+
+Mover todos os lançamentos de uma categoria para outra do mesmo tipo e arquivar a origem na mesma operação. Consolida duplicidades sem perder o histórico.
+
 ## Lançamentos
 
 ### Lançamento

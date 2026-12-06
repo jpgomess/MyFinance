@@ -3,7 +3,7 @@ title: "002 — Contas e categorias: ciclo de vida seguro e detalhe"
 labels: [ready-for-agent, spec]
 priority: now
 depends_on: []
-status: published
+status: implementada
 issue: 8
 ---
 
@@ -88,3 +88,11 @@ Tratar contas e categorias como entidades com ciclo de vida, não como linhas de
 - A spec 001 define o recorte de “saldo hoje”. Esta spec depende dessa semântica para o patrimônio e a fatura; se 001 ainda não estiver implementada, usar o mesmo helper em vez de duplicar a regra.
 - O `BACKLOG.md` já registra a decisão de bloquear exclusão com histórico. A implementação atual divergiu; esta spec alinha o código à decisão, em vez de criar uma decisão nova.
 - A exclusão definitiva de uma conta vazia continua sendo necessária para limpar erros de cadastro. O que não pode existir é o caminho que apaga histórico.
+
+## Notas de implementação (2026-12-05)
+
+- Migration `supabase/migrations/20261205090000_account_category_lifecycle.sql` adiciona `archived_at`, índices parciais, normaliza as cores existentes para a paleta curada e cria as RPCs `archive_account`, `restore_account`, `delete_account_permanently`, `move_account_transactions`, `archive_category`, `restore_category`, `delete_category_permanently` e `move_category_transactions`.
+- Regras puras de mover/mesclar e de exclusão definitiva ficam em `src/lib/domain/lifecycle.ts`; evolução de saldo, fatura e uso por categoria em `src/lib/domain/account-detail.ts`; ambas com testes Vitest.
+- O caminho antigo que apagava lançamentos antes da conta (`deleteTransactionsByAccount`) foi removido.
+- A migration ainda precisa ser aplicada no projeto Supabase (`npx supabase db push`) e os tipos regenerados; até lá, as telas que chamam as RPCs dependem dessa aplicação para funcionar em produção.
+- A paleta curada está em `src/lib/domain/category-palette.ts` e também é validada pelo schema Zod da categoria. O violeta `#8b5cf6` é convertido para marrom `#92400e` na migration e não é aceito em novos cadastros.

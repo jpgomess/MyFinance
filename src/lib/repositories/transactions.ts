@@ -92,7 +92,7 @@ function enrichTransaction(
  */
 export async function listAllTransactions(
   userId: string,
-  filters: Pick<TransactionFilters, "from" | "to"> = {},
+  filters: Pick<TransactionFilters, "from" | "to" | "accountId"> = {},
 ): Promise<Transaction[]> {
   const supabase = await createSupabaseServerClient();
   const pageSize = 1000;
@@ -114,6 +114,12 @@ export async function listAllTransactions(
 
     if (filters.to) {
       pageQuery = pageQuery.lte("date", filters.to);
+    }
+
+    if (filters.accountId) {
+      pageQuery = pageQuery.or(
+        `account_id.eq.${filters.accountId},transfer_account_id.eq.${filters.accountId}`,
+      );
     }
 
     const { data, error } = await pageQuery;
@@ -249,9 +255,11 @@ export async function listTransactions(
   const sortDir = filters.sortDir ?? "desc";
   const ascending = sortDir === "asc";
 
+  // Nomes de contas/categorias arquivadas continuam necessários para exibir o
+  // histórico; os seletores usam apenas as ativas.
   const [accounts, categories] = await Promise.all([
-    listAccounts(userId),
-    listCategories(userId),
+    listAccounts(userId, { archived: "all" }),
+    listCategories(userId, { archived: "all" }),
   ]);
   const accountMap = new Map(accounts.map((account) => [account.id, account]));
   const categoryMap = new Map(
@@ -534,22 +542,6 @@ export async function createImportedTransactions(
   }
 
   return data?.length ?? 0;
-}
-
-export async function deleteTransactionsByAccount(
-  userId: string,
-  accountId: string,
-): Promise<void> {
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
-    .from("transactions")
-    .delete()
-    .eq("user_id", userId)
-    .or(`account_id.eq.${accountId},transfer_account_id.eq.${accountId}`);
-
-  if (error) {
-    throw error;
-  }
 }
 
 export async function deleteTransaction(

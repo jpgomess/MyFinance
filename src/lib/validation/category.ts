@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CATEGORY_COLOR_VALUES } from "@/lib/domain/category-palette";
 import { CATEGORY_TYPES, type CategoryType } from "@/lib/domain/types";
 
 export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = {
@@ -18,14 +19,17 @@ export const categoryInputSchema = z
     color: z
       .string()
       .trim()
-      .regex(/^#[0-9a-fA-F]{6}$/, {
-        error: "Escolha uma cor no formato hexadecimal.",
-      }),
+      .toLowerCase()
+      .pipe(
+        z.enum(CATEGORY_COLOR_VALUES, {
+          error: "Escolha uma cor da paleta de categorias.",
+        }),
+      ),
   })
   .transform((value) => ({
     name: value.name,
     type: value.type,
-    color: value.color.toLowerCase(),
+    color: value.color,
   }));
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

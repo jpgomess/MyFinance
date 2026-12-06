@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       accounts: {
         Row: {
+          archived_at: string | null;
           created_at: string;
           id: string;
           initial_balance_cents: number;
@@ -24,7 +25,9 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
@@ -34,6 +37,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          archived_at?: string | null;
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
@@ -46,6 +50,7 @@ export type Database = {
       };
       categories: {
         Row: {
+          archived_at: string | null;
           color: string;
           created_at: string;
           id: string;
@@ -55,7 +60,9 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           color?: string;
           created_at?: string;
           id?: string;
@@ -66,6 +73,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          archived_at?: string | null;
           color?: string;
           created_at?: string;
           id?: string;
@@ -93,6 +101,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           account_id: string;
           amount_cents: number;
@@ -152,7 +161,32 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      archive_account: {
+        Args: { p_account_id: string; p_move_to_account_id?: string };
+        Returns: number;
+      };
+      archive_category: {
+        Args: { p_category_id: string; p_merge_into_category_id?: string };
+        Returns: number;
+      };
+      delete_account_permanently: {
+        Args: { p_account_id: string };
+        Returns: undefined;
+      };
+      delete_category_permanently: {
+        Args: { p_category_id: string };
+        Returns: undefined;
+      };
+      move_account_transactions: {
+        Args: { p_source_account_id: string; p_target_account_id: string };
+        Returns: number;
+      };
+      move_category_transactions: {
+        Args: { p_source_category_id: string; p_target_category_id: string };
+        Returns: number;
+      };
+      restore_account: { Args: { p_account_id: string }; Returns: undefined };
+      restore_category: { Args: { p_category_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
