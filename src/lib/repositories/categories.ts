@@ -156,10 +156,15 @@ export async function archiveCategory(
   mergeIntoCategoryId: string | null = null,
 ): Promise<number> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("archive_category", {
-    p_category_id: categoryId,
-    p_merge_into_category_id: mergeIntoCategoryId,
-  });
+  const { data, error } = await supabase.rpc(
+    "archive_category",
+    mergeIntoCategoryId
+      ? {
+          p_category_id: categoryId,
+          p_merge_into_category_id: mergeIntoCategoryId,
+        }
+      : { p_category_id: categoryId },
+  );
 
   if (error) {
     throw error;

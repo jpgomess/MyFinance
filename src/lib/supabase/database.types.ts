@@ -25,6 +25,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           created_at?: string;
@@ -59,6 +60,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           color?: string;
@@ -99,6 +101,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           account_id: string;
           amount_cents: number;
@@ -159,17 +162,11 @@ export type Database = {
     };
     Functions: {
       archive_account: {
-        Args: {
-          p_account_id: string;
-          p_move_to_account_id?: string | null;
-        };
+        Args: { p_account_id: string; p_move_to_account_id?: string };
         Returns: number;
       };
       archive_category: {
-        Args: {
-          p_category_id: string;
-          p_merge_into_category_id?: string | null;
-        };
+        Args: { p_category_id: string; p_merge_into_category_id?: string };
         Returns: number;
       };
       delete_account_permanently: {
@@ -181,27 +178,15 @@ export type Database = {
         Returns: undefined;
       };
       move_account_transactions: {
-        Args: {
-          p_source_account_id: string;
-          p_target_account_id: string;
-        };
+        Args: { p_source_account_id: string; p_target_account_id: string };
         Returns: number;
       };
       move_category_transactions: {
-        Args: {
-          p_source_category_id: string;
-          p_target_category_id: string;
-        };
+        Args: { p_source_category_id: string; p_target_category_id: string };
         Returns: number;
       };
-      restore_account: {
-        Args: { p_account_id: string };
-        Returns: undefined;
-      };
-      restore_category: {
-        Args: { p_category_id: string };
-        Returns: undefined;
-      };
+      restore_account: { Args: { p_account_id: string }; Returns: undefined };
+      restore_category: { Args: { p_category_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

@@ -145,10 +145,12 @@ export async function archiveAccount(
   moveToAccountId: string | null = null,
 ): Promise<number> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("archive_account", {
-    p_account_id: accountId,
-    p_move_to_account_id: moveToAccountId,
-  });
+  const { data, error } = await supabase.rpc(
+    "archive_account",
+    moveToAccountId
+      ? { p_account_id: accountId, p_move_to_account_id: moveToAccountId }
+      : { p_account_id: accountId },
+  );
 
   if (error) {
     throw error;
